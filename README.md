@@ -65,7 +65,7 @@ Design rules:
 | `docs/mobile-id.md` | Sign-up with a state mobile ID: what is shared, what is checked, how to switch it on |
 | `docs/explainer.md` | Plain-language AI explanations of polls and mandates, and residents' questions |
 | `docs/outreach.md` | Staying informed: calendar and news feeds, printable notices, reminders |
-| `app/dashboard.html` | Live public dashboard: voter list, polls, council changes, mandates, clerks, watchdog alerts (https://ehammer1.github.io/Mandate/dashboard.html) |
+| `app/dashboard.html` | Live public dashboard: voter list, polls, council changes, mandates, clerks, watchdog alerts (https://promissa.org/dashboard.html) |
 | `services/watchdog/` | Independent auditor: rule-based alerts on every contract, AI-written reports |
 | `docs/watchdog.md` | What the watchdog flags, where it runs, and its limits |
 | `oracle/review.py` | AI verifier: judges evidence against the mandate's criteria, with quotes checked against the source |

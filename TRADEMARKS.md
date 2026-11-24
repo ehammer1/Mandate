@@ -7,7 +7,7 @@ and share the code. That license does **not** grant rights to the Promissa name 
 "Promissa Protocol"™, "Promissa"™, the tagline "We the sovereign people, on the record" and the Promissa
 Protocol logo (two back-to-back p's whose stems wrap into a ring of nodes, alone or with the
 name, in `app/icons/` and `brand/`) are trademarks of the project's owner, Eric Tisthammer, first
-used publicly on 13 November 2026 at ehammer1.github.io/Mandate. Not yet registered: shown with ™,
+used publicly on 13 November 2026 at promissa.org. Not yet registered: shown with ™,
 not ®. (The project was earlier called "Mandate".)
 
 **You may, without asking:**

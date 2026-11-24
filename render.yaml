@@ -13,7 +13,7 @@ services:
     healthCheckPath: /health
     envVars:
       - key: CONFIG_URL
-        value: https://ehammer1.github.io/Mandate/config.json
+        value: https://promissa.org/config.json
       - key: RELAYER_PRIVATE_KEY
         sync: false          # a funded key used only to pay ballot fees
       - key: RATE_LIMIT_PER_MIN
@@ -30,11 +30,11 @@ services:
     healthCheckPath: /health
     envVars:
       - key: CONFIG_URL
-        value: https://ehammer1.github.io/Mandate/config.json
+        value: https://promissa.org/config.json
       - key: PUBLIC_URL
         value: https://mandate-identity.onrender.com
       - key: ALLOWED_RETURN_ORIGINS
-        value: https://ehammer1.github.io
+        value: https://promissa.org,https://ehammer1.github.io
       - key: ISSUER_SEED          # Render generates this; the service derives its key from it
         generateValue: true
       - key: IDENTITY_PEPPER      # secret for account fingerprints; never change it once in use
@@ -83,7 +83,7 @@ services:
       # whose key is public on purpose (demo/README.md). For a real roll, set ROLL_KEY as a
       # secret in the dashboard instead (sync: false) and never commit it.
       - key: ROLL_URL
-        value: https://ehammer1.github.io/Mandate/roll/demo-or.json
+        value: https://promissa.org/roll/demo-or.json
       - key: ROLL_KEY
         value: mandate-testnet-demo-roll-key-fictional-people-only
       - key: GOOGLE_CLIENT_ID
@@ -107,7 +107,7 @@ services:
     startCommand: bash scripts/watchdog-cron.sh
     envVars:
       - key: CONFIG_URL
-        value: https://ehammer1.github.io/Mandate/config.json
+        value: https://promissa.org/config.json
       - key: GITHUB_REPO
         value: ehammer1/Mandate
       - key: GITHUB_TOKEN
@@ -131,9 +131,9 @@ services:
       sizeGB: 1
     envVars:
       - key: ALLOW_ORIGIN
-        value: https://ehammer1.github.io
+        value: https://promissa.org,https://ehammer1.github.io
       - key: APP_URL
-        value: https://ehammer1.github.io/Mandate/
+        value: https://promissa.org/
       - key: DATA_FILE
         value: /data/assistant.json
       - key: TRUST_PROXY        # the address Render's proxy adds, not one the client sends

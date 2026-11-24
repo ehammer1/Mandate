@@ -2557,4 +2557,5 @@ export default {
   "Districts (results by district)": "Distritos (resultados por distrito)",
   "Mark as a district": "Marcar como distrito",
   "a district": "un distrito",
+  "Promissa moved to promissa.org. If you joined before November {0}, {1}, your voter key was saved for the old address: tap \"Other ways to sign in\", then \"Restore from a backup code\", or join again (the test network's voter lists were renewed this week anyway).": "Promissa se mudó a promissa.org. Si se unió antes del {0} de noviembre de {1}, su clave de votante se guardó para la dirección anterior: toque \"Otras formas de entrar\" y luego \"Restaurar con un código de respaldo\", o únase de nuevo (las listas de votantes de la red de prueba se renovaron esta semana de todos modos).",
 };

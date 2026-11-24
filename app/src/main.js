@@ -112,6 +112,9 @@ const state = { config: null, provider: null, vote: null, registry: null, identi
 
 // ---------------------------------------------------------------- utilities
 
+// The move to promissa.org (Nov 2026): keys saved for the old address stay there. Shown for a few weeks.
+if (typeof document !== 'undefined' && document.getElementById('moved-note') && location.hostname === 'promissa.org' && Date.now() < Date.UTC(2027, 0, 15)) document.getElementById('moved-note').hidden = false;
+
 function show(id) {
   for (const s of document.querySelectorAll('[data-screen]')) s.hidden = s.id !== id;
   window.scrollTo(0, 0);

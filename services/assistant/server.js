@@ -171,8 +171,10 @@ function createServer(o = {}) {
   const perMin = Number(env.PER_MINUTE || 20);
   const perDay = Number(env.PER_DAY || 300);
   const accessCodes = new Set(String(env.ACCESS_CODES || '').split(',').map((s) => s.trim()).filter(Boolean));
-  const allowOrigin = env.ALLOW_ORIGIN || 'https://ehammer1.github.io';
-  const appUrl = env.APP_URL || 'https://ehammer1.github.io/Mandate/';
+  // The app's address(es), comma-separated: the old address stays allowed while links move.
+  const allowOrigins = String(env.ALLOW_ORIGIN || 'https://promissa.org,https://ehammer1.github.io').split(',').map((x) => x.trim()).filter(Boolean);
+  if (!allowOrigins.includes('https://promissa.org')) allowOrigins.push('https://promissa.org');
+  const appUrl = env.APP_URL || 'https://promissa.org/';
   let client = o.client;
   const anthropic = () => (client ||= new (require('@anthropic-ai/sdk'))({ apiKey: env.ANTHROPIC_API_KEY }));
   const system = [{ type: 'text', text: instructions(), cache_control: { type: 'ephemeral' } }];
@@ -425,9 +427,9 @@ function createServer(o = {}) {
     const url = new URL(req.url, 'http://x');
     const origin = req.headers.origin;
     const headers = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', Vary: 'Origin' };
-    if (origin === allowOrigin) Object.assign(headers, { 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Headers': 'Content-Type, Authorization', 'Access-Control-Allow-Methods': 'GET, POST' });
+    if (allowOrigins.includes(origin)) Object.assign(headers, { 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Headers': 'Content-Type, Authorization', 'Access-Control-Allow-Methods': 'GET, POST' });
     if (req.method === 'OPTIONS') return res.writeHead(204, headers).end();
-    if (origin && origin !== allowOrigin && url.pathname !== '/v1/stripe-webhook') return res.writeHead(403, headers).end('{"error":"Not from the app."}');
+    if (origin && !allowOrigins.includes(origin) && url.pathname !== '/v1/stripe-webhook') return res.writeHead(403, headers).end('{"error":"Not from the app."}');
     const chunks = [];
     let size = 0;
     for await (const chunk of req) {

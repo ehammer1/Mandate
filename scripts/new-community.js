@@ -36,7 +36,7 @@ function normalizeDomain(d) {
 }
 
 /** Where members open this community: its own address, or the shared app with ?org=. */
-const appUrlFor = (spec, sharedAppUrl = 'https://ehammer1.github.io/Mandate/') =>
+const appUrlFor = (spec, sharedAppUrl = 'https://promissa.org/') =>
   spec.domain ? `https://${spec.domain}/` : `${sharedAppUrl.replace(/\/?$/, '/')}?org=${spec.slug}`;
 
 /** Check a spec and fill in defaults; throws with a plain message on anything missing. */
@@ -308,7 +308,7 @@ if (require.main === module) {
       relayers: (base.relayers || []).map((u) => u.replace(/\/c\/[^/]+\/?$/, '')),
       identity: (base.identityService || '').replace(/\/c\/[^/]+\/?$/, ''),
       watchdogBase: (base.watchdogAlertsUrl || '').replace(/\/alerts\.json$/, ''),
-      appUrl: process.env.APP_URL || 'https://ehammer1.github.io/Mandate/',
+      appUrl: process.env.APP_URL || 'https://promissa.org/',
     };
     const depDir = path.join(ROOT, 'deployments', 'communities');
     fs.mkdirSync(depDir, { recursive: true });

@@ -25,7 +25,7 @@ test('Bluesky: only an app password; posts carry a clickable link and a link car
   await social.connectBluesky('@eric.bsky.social', 'abcd-efgh-ijkl-mnop');
   assert.equal(social.connections().bluesky.handle, 'eric.bsky.social');
   assert.ok(!JSON.stringify(social.connections()).includes('abcd-efgh'), 'the app password itself is never kept');
-  const url = 'https://ehammer1.github.io/Mandate/?org=demo#poll-1';
+  const url = 'https://promissa.org/?org=demo#poll-1';
   const text = `Café hours vote: have your say ${url}`;
   const link = await social.postBluesky({ text, url, title: 'Café hours', description: 'Have your say' });
   assert.equal(link, 'https://bsky.app/profile/eric.bsky.social/post/3kxyz');

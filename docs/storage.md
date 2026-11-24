@@ -91,7 +91,7 @@ A community can still hide such a file from its pages (by its fingerprint), but 
 from someone's own account.
 
 **S3-compatible buckets need one setting (CORS),** so the browser may upload. Allow:
-- origin: the app's address (e.g. `https://ehammer1.github.io`)
+- origin: the app's address (e.g. `https://promissa.org`)
 - methods: `PUT`
 - headers: `authorization`, `content-type`, `x-amz-content-sha256`, `x-amz-date`
 - exposed headers: `x-amz-meta-cid` (Filebase, for the IPFS address)
@@ -108,7 +108,7 @@ isn't possible: Apple doesn't let websites store files in iCloud Drive.
 For these options to appear, Promissa is registered once with each company. Registering gives
 a public app ID, not access to anyone's files. Put each ID in the community's config
 (`app/config.base-sepolia.json`, `app/communities/<slug>.json`). The redirect address is the
-app's address, e.g. `https://ehammer1.github.io/Mandate/`.
+app's address, e.g. `https://promissa.org/`.
 
 **Dropbox** (`dropboxAppKey`):
 1. Go to dropbox.com/developers/apps → Create app.
@@ -128,7 +128,7 @@ app's address, e.g. `https://ehammer1.github.io/Mandate/`.
 1. Go to console.cloud.google.com → APIs & Services → Library → enable "Google Drive API".
 2. OAuth consent screen → Data access → add the scope `.../auth/drive.file`.
 3. Credentials → your Web client (or a new one): add the app's address under "Authorized
-   JavaScript origins" (`https://ehammer1.github.io`) and the redirect address under
+   JavaScript origins" (`https://promissa.org`) and the redirect address under
    "Authorized redirect URIs".
 4. Copy the "Client ID".
 

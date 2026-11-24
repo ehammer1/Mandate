@@ -11,7 +11,7 @@
  */
 
 /** Testimonia's checker (the person adds the file there; nothing is uploaded). Its address will change at launch. */
-export const testimoniaUrl = (cfg) => cfg?.testimoniaUrl || 'https://ehammer1.github.io/testimonia/';
+export const testimoniaUrl = (cfg) => cfg?.testimoniaUrl || 'https://testimonia.dev/';
 
 const HEX64 = /^[0-9a-f]{64}$/;
 const HEX64X = /^0x[0-9a-f]{64}$/;

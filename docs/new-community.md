@@ -2,7 +2,7 @@
 
 Every organization (a city, a school board, a union local, an association) gets its own space:
 its own voter list, polls, council and records, on its own contracts. They all use the same app,
-at `https://ehammer1.github.io/Mandate/?org=<name>`, and the same relay, sign-up service and
+at `https://promissa.org/?org=<name>`, and the same relay, sign-up service and
 watchdog, which keep each community separate.
 
 ## Step by step
@@ -42,14 +42,14 @@ watchdog, which keep each community separate.
 6. **Google or Microsoft sign-in (only if they want it).** Add the callback address the script
    prints (`…/c/<slug>/callback`) to the Google and Microsoft sign-in app settings. Email
    sign-up and clerk-desk sign-up need nothing extra.
-7. **Hand over.** Send them the link `https://ehammer1.github.io/Mandate/?org=<slug>` (or
+7. **Hand over.** Send them the link `https://promissa.org/?org=<slug>` (or
    their own web address, below), the printable notice (Polls → Stay informed → Printable
    notice), and the pilot guide.
 
 ## Library and front-desk computers
 
 On a computer the public uses, set the browser's home page to the community's link with
-`&shared=1` on the end, e.g. `https://ehammer1.github.io/Mandate/?org=<slug>&shared=1`. There,
+`&shared=1` on the end, e.g. `https://promissa.org/?org=<slug>&shared=1`. There,
 the app offers only "Shared or public computer" sign-in (nothing kept on the machine, signed
 out after 5 minutes idle), never offers "Keep me signed in", and never makes passkeys on that
 computer.
@@ -66,7 +66,7 @@ Three ways, from simplest:
 
 | | What members type | Setup |
 |---|---|---|
-| Shared link | `ehammer1.github.io/Mandate/?org=<slug>` | Nothing |
+| Shared link | `promissa.org/?org=<slug>` | Nothing |
 | Forward | `vote.lincolnhigh.org`, which jumps to the shared link | They add a "forward" (also called a redirect) at their domain company. Nothing for you. |
 | Own address | `vote.lincolnhigh.org`, and it stays there | The steps below |
 
@@ -108,7 +108,7 @@ existing website is untouched.
 `Promissa Demo Town` (`?org=demo`) is a live example on the test network, made from
 `communities/demo.json`. It is run by the same three council accounts as the main app, and the
 "Mandate app admin" account is its clerk desk and can open polls. Try it at
-`https://ehammer1.github.io/Mandate/?org=demo`.
+`https://promissa.org/?org=demo`.
 
 ## What stays separate
 

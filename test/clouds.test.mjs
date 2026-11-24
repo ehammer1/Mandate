@@ -8,7 +8,7 @@ const store = new Map();
 const sess = new Map();
 globalThis.localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) };
 globalThis.sessionStorage = { getItem: (k) => sess.get(k) ?? null, setItem: (k, v) => sess.set(k, String(v)), removeItem: (k) => sess.delete(k) };
-globalThis.location = { origin: 'https://ehammer1.github.io', pathname: '/Mandate/', search: '?org=demo', hash: '', href: '' };
+globalThis.location = { origin: 'https://promissa.org', pathname: '/', search: '?org=demo', hash: '', href: '' };
 globalThis.history = { replaceState: (_s, _t, url) => (globalThis.location.search = url.includes('?') ? url.slice(url.indexOf('?')) : '') };
 const { availableClouds, connectCloud, finishCloud, putCloud } = await import('../app/src/clouds.js');
 
@@ -23,7 +23,7 @@ test('offered only where the community registered Promissa; sign-in uses PKCE an
   const u = new URL(location.href);
   assert.equal(u.origin + u.pathname, 'https://www.dropbox.com/oauth2/authorize');
   assert.equal(u.searchParams.get('code_challenge_method'), 'S256');
-  assert.equal(u.searchParams.get('redirect_uri'), 'https://ehammer1.github.io/Mandate/');
+  assert.equal(u.searchParams.get('redirect_uri'), 'https://promissa.org/');
   // Back from Dropbox with a code: exchanged for this person's own tokens (no app secret involved).
   location.search = `?code=abc&state=${u.searchParams.get('state')}`;
   let body;

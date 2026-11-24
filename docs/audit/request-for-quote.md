@@ -41,7 +41,7 @@ published security page and plan.
 >
 > - Code: https://github.com/ehammer1/Mandate
 > - Audit scope, priorities and trust assumptions: https://github.com/ehammer1/Mandate/blob/main/docs/audit/README.md
-> - Security overview: https://ehammer1.github.io/Mandate/security.html
+> - Security overview: https://promissa.org/security.html
 >
 > Scope: 18 Solidity contracts (about 3,500 lines), the ballot and key code that runs on voters'
 > devices, and the sign-up service. A planned contract upgrade (v6) should be what you review; its
