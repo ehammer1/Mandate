@@ -44,7 +44,7 @@ test('the check link goes to Testimonia with the record; no check mark before Te
   const s = readSeal(photo);
   assert.equal(checkSealUrl({ testimoniaUrl: 'https://t.example/' }, s), `https://t.example/#proof=${s.proof}`);
   const html = sealHtml({}, s, esc, { sha256: h('a') });
-  assert.match(html, /Sealed by Testimonia: <a href="https:\/\/ehammer1\.github\.io\/testimonia\/#proof=/);
+  assert.match(html, /Sealed by Testimonia: <a href="https:\/\/testimonia\.dev\/#proof=/);
   assert.doesNotMatch(html, /✓/);
 });
 

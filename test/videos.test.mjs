@@ -28,7 +28,7 @@ test('only https links; a Testimonia seal is kept with its original file and lin
   const html = videosHtml(v);
   assert.match(html, /data-yt="dQw4w9WgXcQ"/); // tap to play; nothing loads before
   assert.doesNotMatch(html, /<iframe/);
-  assert.match(html, /Sealed by Testimonia: <a href="https:\/\/ehammer1\.github\.io\/testimonia\/#proof=/);
+  assert.match(html, /Sealed by Testimonia: <a href="https:\/\/testimonia\.dev\/#proof=/);
   assert.match(html, /Not sealed: authenticity not checked/);
   assert.match(html, /https:\/\/ipfs\.io\/ipfs\/bafyexample/);
   assert.equal(videosHtml([{ url: 'javascript:alert(1)' }]), '');
