@@ -2,13 +2,15 @@
  * app/src/verify.js - "Is this real?": a public page (verify.html?ref=nb:0x...) that shows a
  * published item exactly as it is recorded on Base: its text, when and by which account it was
  * published, and the fingerprints of its files and videos. Anyone can check a file they were
- * sent against it, on their own device. Sealing recordings is Testimonia's part: files sealed by
- * Testimonia are checked with Testimonia's own checker (config `testimoniaUrl`), not here.
+ * sent against it, on their own device, print a poster with a verify stamp, or get a verify card
+ * and caption for a video (patent pending). Sealing recordings is Testimonia's part: files sealed
+ * by Testimonia are checked with Testimonia's own checker (config `testimoniaUrl`), not here.
  */
 import { startI18n, langSwitchHtml, wireLangSwitch } from './i18n.js';
 import { startCounter } from './analytics.js';
 import { loadConfig, keepOrgInLinks, withOrg } from './community.js';
 import { ethers } from 'ethers';
+import QRCode from 'qrcode';
 import { readDoc, isNoticeRef } from './notices.js';
 import { locate } from './onbase.js';
 import { attachmentsHtml, wireAttachments, uploadService } from './attach.js';
@@ -36,6 +38,93 @@ export function refFrom(text) {
   const m = t.match(/nb:0x[0-9a-fA-F]{64}/);
   return m ? m[0] : null;
 }
+
+const loadImg = (src) =>
+  new Promise((resolve, reject) => {
+    const i = new Image();
+    i.crossOrigin = 'anonymous';
+    i.onload = () => resolve(i);
+    i.onerror = reject;
+    i.src = src;
+  });
+
+/** A verify card (1080x1350 PNG) for a video's end screen or description, or to post beside it. */
+export async function verifyCard({ title, url, when, block }) {
+  const c = document.createElement('canvas');
+  c.width = 1080;
+  c.height = 1350;
+  const g = c.getContext('2d');
+  g.fillStyle = '#ffffff';
+  g.fillRect(0, 0, c.width, c.height);
+  g.fillStyle = '#0b3d2e';
+  g.fillRect(0, 0, c.width, 170);
+  g.fillStyle = '#ffffff';
+  g.font = 'bold 64px system-ui, sans-serif';
+  g.fillText('Promissa · Verify', 60, 110);
+  g.fillStyle = '#111111';
+  g.font = 'bold 52px system-ui, sans-serif';
+  const words = String(title || 'Untitled').split(/\s+/);
+  let line = '';
+  let y = 270;
+  for (const w of words) {
+    if (g.measureText(`${line} ${w}`).width > 960 && line) {
+      g.fillText(line, 60, y);
+      line = w;
+      y += 66;
+      if (y > 420) break;
+    } else line = line ? `${line} ${w}` : w;
+  }
+  if (y <= 420) g.fillText(line, 60, y);
+  const qr = document.createElement('canvas');
+  await QRCode.toCanvas(qr, url, { errorCorrectionLevel: 'M', margin: 1, width: 600 });
+  g.drawImage(qr, 240, 480, 600, 600);
+  g.font = '36px system-ui, sans-serif';
+  g.fillText('Scan to check it against the public record on Base:', 60, 1150);
+  g.fillText('its text, its files and its videos, unchanged.', 60, 1200);
+  g.fillStyle = '#555555';
+  g.font = '28px system-ui, sans-serif';
+  if (when) g.fillText(`Published ${when}${block ? ` · block ${block}` : ''}`, 60, 1270);
+  g.fillText('Patent pending', 60, 1310);
+  return new Promise((r) => c.toBlob(r, 'image/png'));
+}
+
+/** A copy of a poster or photo with a verify stamp (QR and short note) added below it, to print. */
+export async function stampedCopy(src, url) {
+  const img = await loadImg(src);
+  const w = img.naturalWidth;
+  const band = Math.max(160, Math.round(w * 0.16));
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = img.naturalHeight + band;
+  const g = c.getContext('2d');
+  g.drawImage(img, 0, 0);
+  g.fillStyle = '#ffffff';
+  g.fillRect(0, img.naturalHeight, w, band);
+  const qr = document.createElement('canvas');
+  const q = band - 20;
+  await QRCode.toCanvas(qr, url, { errorCorrectionLevel: 'M', margin: 1, width: q });
+  g.drawImage(qr, 10, img.naturalHeight + 10, q, q);
+  g.fillStyle = '#111111';
+  const f = Math.round(band / 6);
+  g.font = `bold ${f}px system-ui, sans-serif`;
+  g.fillText('Is this real? Scan to check it', q + 30, img.naturalHeight + band / 2 - f * 0.2);
+  g.font = `${Math.round(f * 0.8)}px system-ui, sans-serif`;
+  g.fillText('against the public record (Promissa, on Base).', q + 30, img.naturalHeight + band / 2 + f);
+  g.font = `${Math.round(f * 0.55)}px system-ui, sans-serif`;
+  g.fillStyle = '#555555';
+  g.fillText('Patent pending', q + 30, img.naturalHeight + band - Math.round(f * 0.4));
+  return new Promise((r) => c.toBlob(r, 'image/jpeg', 0.92));
+}
+
+const download = (blob, name) => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+};
 
 /** Compare a file someone has with the files on the record. */
 export async function checkFile(file, attachments) {
@@ -66,6 +155,7 @@ async function render(cfg, provider, ref) {
   const atts = Array.isArray(doc.attachments) ? doc.attachments : [];
   const videos = Array.isArray(doc.videos) ? doc.videos : [];
   const sealed = atts.some((a) => a.seal) || videos.some((x) => x.seal);
+  const images = atts.filter((a) => /^image\//.test(a.type));
   document.title = `Verify: ${doc.title} · Promissa`;
   out.innerHTML = `
     <div class="card stack">
@@ -89,6 +179,10 @@ async function render(cfg, provider, ref) {
       <p>A line to add to a post, a video's description or a printed flyer:</p>
       <p class="code">${esc(`Verify: ${url}`)}</p>
       <p class="row">${copyBtn(`Verify: ${url}`, 'Copy the line')}</p>
+      ${images.length ? `<p>Print a poster or photo with a verify stamp (a QR code to this page, added below it): ${images.map((a, i) => `<button type="button" data-stamp="${i}">${esc(a.name || `Photo ${i + 1}`)}</button>`).join(' ')}</p>` : ''}
+      <p>${videos.length ? 'For a video: a card for its end screen, or to post beside it.' : 'A card to post or print beside it.'} <button type="button" id="verify-card">Download a verify card</button></p>
+      <p class="note">A stamp or card shows where to check; it is not itself the proof. The proof is that the file matches its fingerprint on this record. A stamped print copy has its own fingerprint: the original on this page stays the one on the record. Verify stamps and cards: patent pending.</p>
+      <p class="status" id="verify-share-status" role="status"></p>
     </div>`;
   wireAttachments(out, cfg);
   wireVideos(out);
@@ -104,6 +198,24 @@ async function render(cfg, provider, ref) {
       : r.kind === 'look' ? `This looks like a copy of ${r.name} (resized or re-compressed), but it is not the exact file. Small edits may not show; the original on this page is the one on the record.`
       : r.kind === 'none' ? '▲ This file is not on this record. It may have been changed, or come from somewhere else.'
       : 'This file could not be read.';
+  };
+  const st = document.getElementById('verify-share-status');
+  for (const b of out.querySelectorAll('[data-stamp]')) {
+    b.onclick = async () => {
+      const a = images[Number(b.dataset.stamp)];
+      const shown = [...out.querySelectorAll('.attachments img')].map((im) => im.src);
+      try {
+        st.textContent = 'Making the stamped copy…';
+        download(await stampedCopy(shown[Number(b.dataset.stamp)] || shown[0], url), `${(a.name || 'poster').replace(/\.[a-z0-9]+$/i, '')}-verify.jpg`);
+        st.textContent = 'Downloaded. The stamped copy is for printing: its fingerprint differs from the original, which stays the one on the record.';
+      } catch {
+        st.textContent = 'This photo could not be stamped here (its storage does not allow it). Download a verify card instead.';
+      }
+    };
+  }
+  document.getElementById('verify-card').onclick = async () => {
+    download(await verifyCard({ title: doc.title, url, when, block: where.block }), 'promissa-verify-card.png');
+    st.textContent = 'Downloaded the verify card.';
   };
 }
 

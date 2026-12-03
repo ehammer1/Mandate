@@ -2558,4 +2558,13 @@ export default {
   "Mark as a district": "Marcar como distrito",
   "a district": "un distrito",
   "Promissa moved to promissa.org. If you joined before November {0}, {1}, your voter key was saved for the old address: tap \"Other ways to sign in\", then \"Restore from a backup code\", or join again (the test network's voter lists were renewed this week anyway).": "Promissa se mudó a promissa.org. Si se unió antes del {0} de noviembre de {1}, su clave de votante se guardó para la dirección anterior: toque \"Otras formas de entrar\" y luego \"Restaurar con un código de respaldo\", o únase de nuevo (las listas de votantes de la red de prueba se renovaron esta semana de todos modos).",
+  "Download a verify card": "Descargar una tarjeta de verificación",
+  "For a video: a card for its end screen, or to post beside it.": "Para un video: una tarjeta para su pantalla final, o para publicar junto a él.",
+  "A card to post or print beside it.": "Una tarjeta para publicar o imprimir junto a ello.",
+  "A stamp or card shows where to check; it is not itself the proof. The proof is that the file matches its fingerprint on this record. A stamped print copy has its own fingerprint: the original on this page stays the one on the record. Verify stamps and cards: patent pending.": "Un sello o una tarjeta indica dónde comprobar; no es la prueba en sí. La prueba es que el archivo coincide con su huella en este registro. Una copia sellada para imprimir tiene su propia huella: el original de esta página sigue siendo el del registro. Sellos y tarjetas de verificación: patente en trámite.",
+  "Making the stamped copy…": "Haciendo la copia con sello…",
+  "Downloaded. The stamped copy is for printing: its fingerprint differs from the original, which stays the one on the record.": "Descargado. La copia con sello es para imprimir: su huella es distinta de la del original, que sigue siendo la del registro.",
+  "This photo could not be stamped here (its storage does not allow it). Download a verify card instead.": "No se pudo sellar esta foto aquí (su almacenamiento no lo permite). Descargue una tarjeta de verificación en su lugar.",
+  "Downloaded the verify card.": "Se descargó la tarjeta de verificación.",
+  "Print a poster or photo with a verify stamp (a QR code to this page, added below it):": "Imprima un cartel o una foto con un sello de verificación (un código QR a esta página, añadido debajo):",
 };

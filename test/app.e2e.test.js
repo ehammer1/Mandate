@@ -1513,16 +1513,19 @@ test('photos and documents: take, scan, AI reads them, fingerprints check out, t
   assert.equal(doc.attachments[0].sha256, rawSha); // the sealed original, unchanged
   assert.deepEqual([doc.attachments[0].seal.by, doc.attachments[0].seal.keyId, doc.attachments[0].seal.sealDigest], ['testimonia', 'b'.repeat(64), null]);
   assert.match(await page.textContent(`#petition-${pid} .attachments`), /Sealed by Testimonia: check it \(not yet anchored on Base\)/);
-  // ✔ Verify: a public page with the record, and a check for a file someone was sent.
+  // ✔ Verify: a public page with the record, a check for a file someone was sent, a stamped print copy and a verify card.
   const ref = (await c.feedback.getPetition(pid)).ref;
   assert.ok(await page.$(`#petition-${pid} a[href*="verify.html?ref=${encodeURIComponent(ref)}"]`), 'a Verify link on the item');
-  const v = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const v = await browser.newPage({ viewport: { width: 390, height: 844 }, acceptDownloads: true });
   await v.goto(`${appUrl}verify.html?ref=${encodeURIComponent(ref)}`);
   await v.waitForSelector('#verify >> text=On the public record', { timeout: 60_000 });
   assert.match(await v.textContent('#verify'), /Fix the pothole on Elm Street/);
   await v.setInputFiles('#verify-file', { name: 'other.txt', mimeType: 'text/plain', buffer: Buffer.from('not the poster') });
   await v.waitForSelector('#verify-result >> text=not on this record');
   assert.match(await v.textContent('#verify'), /Verify: http/); // a plain line to add to posts
+  assert.ok(await v.$('#verify [data-stamp]'), 'a stamped print copy for the photo');
+  const [card] = await Promise.all([v.waitForEvent('download'), v.click('#verify-card')]);
+  assert.equal(card.suggestedFilename(), 'promissa-verify-card.png');
   await v.goto(`${appUrl}verify.html?ref=${encodeURIComponent('nb:0x' + '1'.repeat(64))}`);
   await v.waitForSelector('#verify >> text=not on the public record');
   await v.close();
