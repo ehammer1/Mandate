@@ -46,5 +46,9 @@
     "esbuild": "0.28.2",
     "ganache": "^7.9.2",
     "solc": "0.8.24"
+  },
+  "overrides": {
+    "ws": "8.23.1",
+    "underscore": "^1.13.8"
   }
 }
