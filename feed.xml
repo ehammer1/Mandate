@@ -4,7 +4,15 @@
   <subtitle>Every poll, mandate, budget round, petition and change of power, from the public blockchain record.</subtitle>
   <id>urn:mandate:feed</id>
   <link href="https://promissa.org/"/>
-  <updated>2026-12-02T00:00:23.000Z</updated>
+  <updated>2026-12-10T00:01:24.000Z</updated>
+  <entry>
+    <id>urn:mandate:credential-expiry:expiry:Watchdog GitHub token (Render):expired:1796860884</id>
+    <title>Watchdog GitHub token (Render) expired on 2026-12-10: renew it now (GitHub (ehammer1) &gt; Settings &gt; Developer settings &gt; Fine-grained tokens &gt; regenerate the watchdog token (only ehammer1/Mandate, Contents read and write), then paste it into GITHUB_TOKEN on Render&apos;s mandate-watchdog)</title>
+    <updated>2026-12-10T00:01:24.000Z</updated>
+    <link href="https://promissa.org/"/>
+    <category term="high"/>
+    <summary>Urgent: Watchdog GitHub token (Render) expired on 2026-12-10: renew it now (GitHub (ehammer1) &gt; Settings &gt; Developer settings &gt; Fine-grained tokens &gt; regenerate the watchdog token (only ehammer1/Mandate, Contents read and write), then paste it into GITHUB_TOKEN on Render&apos;s mandate-watchdog)</summary>
+  </entry>
   <entry>
     <id>urn:mandate:credential-expiry:expiry:Watchdog GitHub token (Render):7d:1796169623</id>
     <title>Watchdog GitHub token (Render) expires on 2026-12-10, in 7 days: GitHub (ehammer1) &gt; Settings &gt; Developer settings &gt; Fine-grained tokens &gt; regenerate the watchdog token (only ehammer1/Mandate, Contents read and write), then paste it into GITHUB_TOKEN on Render&apos;s mandate-watchdog</title>
@@ -796,13 +804,5 @@
     <link href="https://sepolia.basescan.org/tx/0xd5ca9b5edd62c91e2b5c08eb1e6d2fc892ef7653f68dd74b8e4dcefd7568855b"/>
     <category term="high"/>
     <summary>Urgent: Council change #9 approved: it can run from 2026-11-11 11:52 UTC (revoke GOVERNOR from 0x6a6f…93d4 on charter (voting rules)). Members can still cancel it until then.</summary>
-  </entry>
-  <entry>
-    <id>urn:mandate:council-proposal:0x84a504064df5dd681970e6c3b023e311d1a4a3e4d92245bd7f198262492d9b2a:1794396293</id>
-    <title>Council change #9 proposed by 0xC782…f834: revoke GOVERNOR from 0x6a6f…93d4 on charter (voting rules) (removes power: can run as soon as approved)</title>
-    <updated>2026-11-11T11:24:53.000Z</updated>
-    <link href="https://sepolia.basescan.org/tx/0x84a504064df5dd681970e6c3b023e311d1a4a3e4d92245bd7f198262492d9b2a"/>
-    <category term="high"/>
-    <summary>Urgent: Council change #9 proposed by 0xC782…f834: revoke GOVERNOR from 0x6a6f…93d4 on charter (voting rules) (removes power: can run as soon as approved)</summary>
   </entry>
 </feed>

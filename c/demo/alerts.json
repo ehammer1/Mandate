@@ -2,6 +2,19 @@
  {
   "rule": "credential-expiry",
   "severity": "high",
+  "key": "expiry:Watchdog GitHub token (Render):expired",
+  "time": 1796860895,
+  "title": "Watchdog GitHub token (Render) expired on 2026-12-10: renew it now (GitHub (ehammer1) > Settings > Developer settings > Fine-grained tokens > regenerate the watchdog token (only ehammer1/Mandate, Contents read and write), then paste it into GITHUB_TOKEN on Render's mandate-watchdog)",
+  "facts": {
+   "label": "Watchdog GitHub token (Render)",
+   "expires": "2026-12-10",
+   "daysLeft": -1
+  },
+  "id": "credential-expiry:expiry:Watchdog GitHub token (Render):expired:1796860895"
+ },
+ {
+  "rule": "credential-expiry",
+  "severity": "high",
   "key": "expiry:Watchdog GitHub token (Render):7d",
   "time": 1796169636,
   "title": "Watchdog GitHub token (Render) expires on 2026-12-10, in 7 days: GitHub (ehammer1) > Settings > Developer settings > Fine-grained tokens > regenerate the watchdog token (only ehammer1/Mandate, Contents read and write), then paste it into GITHUB_TOKEN on Render's mandate-watchdog",

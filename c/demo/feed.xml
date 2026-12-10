@@ -4,7 +4,15 @@
   <subtitle>Every poll, mandate, budget round, petition and change of power, from the public blockchain record.</subtitle>
   <id>urn:mandate:feed</id>
   <link href="https://promissa.org/"/>
-  <updated>2026-12-02T00:00:36.000Z</updated>
+  <updated>2026-12-10T00:01:35.000Z</updated>
+  <entry>
+    <id>urn:mandate:credential-expiry:expiry:Watchdog GitHub token (Render):expired:1796860895</id>
+    <title>Watchdog GitHub token (Render) expired on 2026-12-10: renew it now (GitHub (ehammer1) &gt; Settings &gt; Developer settings &gt; Fine-grained tokens &gt; regenerate the watchdog token (only ehammer1/Mandate, Contents read and write), then paste it into GITHUB_TOKEN on Render&apos;s mandate-watchdog)</title>
+    <updated>2026-12-10T00:01:35.000Z</updated>
+    <link href="https://promissa.org/"/>
+    <category term="high"/>
+    <summary>Urgent: Watchdog GitHub token (Render) expired on 2026-12-10: renew it now (GitHub (ehammer1) &gt; Settings &gt; Developer settings &gt; Fine-grained tokens &gt; regenerate the watchdog token (only ehammer1/Mandate, Contents read and write), then paste it into GITHUB_TOKEN on Render&apos;s mandate-watchdog)</summary>
+  </entry>
   <entry>
     <id>urn:mandate:credential-expiry:expiry:Watchdog GitHub token (Render):7d:1796169636</id>
     <title>Watchdog GitHub token (Render) expires on 2026-12-10, in 7 days: GitHub (ehammer1) &gt; Settings &gt; Developer settings &gt; Fine-grained tokens &gt; regenerate the watchdog token (only ehammer1/Mandate, Contents read and write), then paste it into GITHUB_TOKEN on Render&apos;s mandate-watchdog</title>
@@ -796,13 +804,5 @@
     <link href="https://sepolia.basescan.org/tx/0xd1612859dfd420835f00d6e62d3c900f69e32a9cd67c83078d5485eda59b10eb"/>
     <category term="medium"/>
     <summary>PROPOSER role granted to 0x433B…476F on civic budget</summary>
-  </entry>
-  <entry>
-    <id>urn:mandate:council-executed:0x316db68484aaa8222cc05ca77fbde84a6330442c04a80862036d0fa576fa7115:1795007821</id>
-    <title>Council change #5 carried out: grant 0xc26be8e0016d7720ca689986256cecb8764bcfd041a3c876681d44dc4d9d7519 to 0x433B…476F on smaller voter lists</title>
-    <updated>2026-11-18T13:17:01.000Z</updated>
-    <link href="https://sepolia.basescan.org/tx/0x316db68484aaa8222cc05ca77fbde84a6330442c04a80862036d0fa576fa7115"/>
-    <category term="high"/>
-    <summary>Urgent: Council change #5 carried out: grant 0xc26be8e0016d7720ca689986256cecb8764bcfd041a3c876681d44dc4d9d7519 to 0x433B…476F on smaller voter lists</summary>
   </entry>
 </feed>
