@@ -1555,7 +1555,7 @@ test('evidence from Testimonia: handed over tab to tab, added unchanged with its
   await t.goto(`http://127.0.0.1:${port}/`);
   const files = [{ name: 'sealed.png', type: 'image/png', bytes: [...png] }, { name: 'sealed.png.json', type: 'application/json', bytes: [...Buffer.from(JSON.stringify(record))] }];
   const [tab] = await Promise.all([t.waitForEvent('popup'), t.evaluate(([url, f]) => window.handOver(url, f), [appUrl, files])]);
-  await tab.waitForSelector('#handoff-note >> text=A file from Testimonia is here', { timeout: 60_000 });
+  await tab.waitForSelector('#handoff-note >> text=2 files from Testimonia are here', { timeout: 60_000 }); // the photo and its seal record
   await tab.click('#btn-device');
   await tab.waitForSelector('#screen-home:not([hidden])', { timeout: 60_000 });
   await tab.click('#nav-petitions');
