@@ -129,7 +129,8 @@ async function appleClientSecret(apple, clientId) {
  * @param {number} [o.emailCodesPerIpHour]   sign-up codes per IP per hour (default 10)
  * @param {number} [o.mailPerIpHour]       letter requests per IP per hour (default 3)
  * @param {object} [o.mailer]              mail.js mailer: verification codes by post to registered addresses (voter-roll cities)
- * @param {() => object} [o.appConfig]     the published app config (for "ask a question" about polls and mandates)
+ * @param {() => object} [o.appConfig]     the published app config (for "ask a question" about polls and mandates, and orgDirectory)
+ * @param {(url: string) => Promise<object>} [o.fetchJson]  fetch a did:web document or directory (tests)
  * @param {boolean} [o.askEnabled]          answer residents' questions with Claude (needs ANTHROPIC_API_KEY)
  * @param {object} [o.mdl]                 createMdlVerifier(...): sign-up with a state mobile ID (verified tier)
  * @param {() => object} [o.roll]           the voter roll file (scripts/roll-import.js), or null
@@ -574,6 +575,34 @@ function createIdentityService(o) {
     return enrolVerified(r.commitment, docHash, `mobile ID (${r.jurisdiction})`);
   }
 
+  // POST /org/join { commitment, ts, proof, signed } -> { enrolled: 'verified', tx, member }
+  // A community of an organization (config "orgDirectory": { "domain": "acme.com" }): a member
+  // pastes a Testimonia signed message saying "join <community> with voter code <code>", made with
+  // a phone or passkey their organization's signed directory lists (orgdir.js). Once per person.
+  async function orgJoin(body) {
+    const cfg = o.appConfig?.() || {};
+    const domain = cfg.orgDirectory?.domain;
+    if (!domain) return [404, { error: 'This community doesn’t take members from an organization’s directory.' }];
+    let commitment;
+    try {
+      commitment = verifyOwnership(body.commitment, body.ts, body.proof);
+    } catch {
+      return [400, { error: 'Could not confirm this voter code belongs to you. Please try again.' }];
+    }
+    const me = await registry.issuers(await o.signer.getAddress());
+    if (!me.active || Number(me.maxTier) < 1) return [503, { error: 'Joining through the organization’s directory is waiting for the council to approve this service.' }];
+    const { checkJoin, fetchJsonHttps } = require('./orgdir');
+    const r = await checkJoin({ pasted: String(body.signed || '').slice(0, 20_000), slug: cfg.communitySlug || '', commitment: String(commitment), domain, fetchJson: o.fetchJson || ((u) => fetchJsonHttps(u)) });
+    if (!r.ok) {
+      log(`organization join refused: ${r.reason}`);
+      return [r.status || 400, { error: r.reason }];
+    }
+    const docHash = hmac(`org|${r.personKey}`);
+    if ((await registry.commitmentOfDoc(docHash)) !== 0n) return [409, { error: `${r.member.name} has already joined with another voter code. If that phone was lost, ask the clerk to remove the old voter code.` }];
+    const [status, out] = await enrolVerified(commitment, docHash, `${r.org.name}'s directory`);
+    return [status, status === 200 ? { ...out, member: { name: r.member.name, title: r.member.title, org: r.org.name } } : out];
+  }
+
   /** Enroll at the ID-checked level, or upgrade a basic member. */
   async function enrolVerified(commitment, docHash, how) {
     const m = await registry.members(commitment);
@@ -914,7 +943,7 @@ function createIdentityService(o) {
         const [status, out] = await o.uploads.upload(bytes, req.headers, url.searchParams);
         return json(status, out);
       }
-      if (url.pathname.startsWith('/email/') || url.pathname.startsWith('/clerk/') || url.pathname.startsWith('/mdl/') || url.pathname.startsWith('/roll/') || url.pathname === '/ask' || url.pathname === '/replace' || url.pathname === '/ai/draft' || url.pathname === '/ai/translate') {
+      if (url.pathname.startsWith('/email/') || url.pathname.startsWith('/clerk/') || url.pathname.startsWith('/mdl/') || url.pathname.startsWith('/roll/') || url.pathname === '/org/join' || url.pathname === '/ask' || url.pathname === '/replace' || url.pathname === '/ai/draft' || url.pathname === '/ai/translate') {
         // Called from the voter app's page: allow its origin only.
         const origin = req.headers.origin || '';
         const cors = o.allowedReturnOrigins.includes(origin) ? { 'Access-Control-Allow-Origin': origin, Vary: 'Origin' } : {};
@@ -935,7 +964,7 @@ function createIdentityService(o) {
         } catch {
           return json(400, { error: 'Invalid request.' });
         }
-        const route = { '/email/start': () => emailStart(body, ip), '/email/verify': () => emailVerify(body), '/clerk/doc-hash': () => clerkDocHash(body), '/clerk/roll-match': () => clerkRollMatch(body), '/mdl/start': () => mdlStart(body), '/mdl/finish': () => mdlFinish(body, origin), '/roll/mail/start': () => rollMailStart(body, ip), '/roll/mail/verify': () => rollMailVerify(body), '/ask': () => askQuestion(body, ip), '/replace': () => replaceKey(body), '/ai/draft': () => aiHelp('draft', body, ip), '/ai/translate': () => aiHelp('translate', body, ip) }[url.pathname];
+        const route = { '/email/start': () => emailStart(body, ip), '/email/verify': () => emailVerify(body), '/clerk/doc-hash': () => clerkDocHash(body), '/clerk/roll-match': () => clerkRollMatch(body), '/mdl/start': () => mdlStart(body), '/mdl/finish': () => mdlFinish(body, origin), '/roll/mail/start': () => rollMailStart(body, ip), '/roll/mail/verify': () => rollMailVerify(body), '/org/join': () => orgJoin(body), '/ask': () => askQuestion(body, ip), '/replace': () => replaceKey(body), '/ai/draft': () => aiHelp('draft', body, ip), '/ai/translate': () => aiHelp('translate', body, ip) }[url.pathname];
         const [status, out] = route ? await route() : [404, { error: 'Not found' }];
         return json(status, out);
       }

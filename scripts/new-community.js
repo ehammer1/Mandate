@@ -71,6 +71,13 @@ function normalizeSpec(spec) {
   s.seasoningDays = Number(s.seasoningDays ?? 30);
   if (!(s.seasoningDays >= 1 && s.seasoningDays <= 365)) throw new Error('seasoningDays: the new-member wait before full voting rights, 1 to 365 days');
   s.domain = normalizeDomain(s.domain);
+  // An organization's community: members join through its signed staff directory (docs/organizations.md).
+  if (s.orgDirectory !== undefined) {
+    const d = s.orgDirectory || {};
+    const domain = String(d.domain || '').toLowerCase().trim();
+    if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(domain)) throw new Error('orgDirectory.domain: the organization\'s own web domain, e.g. "acme.com" (it publishes /.well-known/did.json there)');
+    s.orgDirectory = { domain, ...(d.name ? { name: String(d.name).slice(0, 80) } : {}) };
+  }
   // The languages the community's government uses for elections and official notices (docs/languages.md).
   if (s.languages !== undefined) {
     const known = new Set(['en', 'es', 'zh-Hans', 'zh-Hant', 'vi', 'ko', 'tl', 'ja', 'hi', 'bn', 'pa', 'gu', 'ur', 'ar', 'fa', 'he', 'ru', 'uk', 'pl', 'ht', 'fr', 'pt', 'de', 'it', 'so', 'am', 'km', 'lo', 'hmn', 'my', 'ne', 'sw', 'tr', 'nv']);
@@ -231,6 +238,7 @@ function communityConfig(spec, addresses, startBlock, base = {}, services = {}) 
     walletConnectProjectId: base.walletConnectProjectId || '',
     ...(base.analyticsUrl ? { analyticsUrl: base.analyticsUrl } : {}),
     ...(spec.languages ? { languages: spec.languages } : {}),
+    ...(spec.orgDirectory ? { orgDirectory: spec.orgDirectory } : {}),
     ...(spec.keepSignedIn === true ? { keepSignedIn: true } : {}),
     ...(spec.fundingLinks === true ? { fundingLinks: true } : {}),
     ...(spec.communityPlan === true ? { communityPlan: true } : {}), // organizer AI tools (themes, roundup, moderation, evidence notes) // "Support this" links: off until a legal review

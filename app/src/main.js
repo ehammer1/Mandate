@@ -19,6 +19,7 @@ import { poseidon2 } from 'poseidon-lite/poseidon2';
 import { buildBallot } from '../../client/ballot.js';
 import { readSettings, settingsNote, changesOpen, rankedPickerHtml, wireRankers, rankedResultsHtml, groupInfo, groupOptionsHtml, hasSettings, hasGrace, carrierDelivery, fingerprintHeld, wireVoterGroups, V5_ABI, V6_ABI, ERRORS as V5_ERRORS } from './pollsettings.js';
 import { enrolStartUrl, ownershipProof } from '../../client/enrol.js';
+import { joinText as orgJoinText } from '../../client/orgjoin.js';
 import { voterCodeQr } from '../../client/clerk.js';
 import QRCode from 'qrcode';
 import { wireClerk } from './clerk.js';
@@ -502,8 +503,9 @@ async function refreshStatus() {
       const at = await state.registry.seasonedAt(c);
       extra = `<p>Full voting rights from <strong>${esc(when(at))}</strong> (new residents wait 30 days).</p>`;
     }
-    el.innerHTML = `<p class="big">${esc(TIER[tier])}</p><p>Enrolled by ${esc(iss.name || 'an approved source')}.</p>${extra}${tier === 0 ? '<div id="mdl-upgrade"></div><div id="mail-upgrade"></div>' : ''}`;
+    el.innerHTML = `<p class="big">${esc(TIER[tier])}</p><p>Enrolled by ${esc(iss.name || 'an approved source')}.</p>${extra}${tier === 0 ? '<div id="org-upgrade"></div><div id="mdl-upgrade"></div><div id="mail-upgrade"></div>' : ''}`;
     if (tier === 0) {
+      if (state.config.orgDirectory?.domain) renderOrgOption($('org-upgrade'));
       await renderMdlOption($('mdl-upgrade'), 'Get full voting rights with your mobile ID');
       await renderMailOption($('mail-upgrade'));
     }
@@ -538,6 +540,7 @@ async function renderJoinOnline() {
   const hasEmail = providers.some((p) => p.kind === 'email');
   const btn = (p) => `<button data-join="${esc(p.id)}">Continue with ${esc(p.name)}</button>`;
   box.innerHTML = `
+    ${state.config.orgDirectory?.domain ? '<div id="org-join"></div>' : ''}
     ${hasMdl ? '<div id="mdl-join"></div>' : ''}
     ${hasMail ? '<div id="mail-join"></div>' : ''}
     ${verified.length ? `<p><strong>Join as a verified resident</strong></p><div class="stack">${verified.map(btn).join('')}</div>` : ''}
@@ -554,6 +557,7 @@ async function renderJoinOnline() {
         </div>
         <p class="status" id="email-status" role="status"></p>
       </div>` : ''}`;
+  if (state.config.orgDirectory?.domain) renderOrgOption($('org-join'));
   if (hasMdl) await renderMdlOption($('mdl-join'), 'Join as a verified resident with your mobile ID');
   if (hasMail) await renderMailOption($('mail-join'));
   if (hasEmail) {
@@ -577,6 +581,50 @@ async function renderJoinOnline() {
       location.href = enrolStartUrl({ serviceUrl: url, providerId: b.dataset.join, identity: state.identity, returnUrl: withOrg(location.origin + location.pathname + (SHARED ? '?shared=1' : '')) });
     };
   }
+}
+
+// ------------------------------------------------- an organization's directory
+//
+// A community of an organization (a company, a union, an association): its members join with
+// the phone or passkey their organization's signed staff directory lists. They sign the words
+// below in Testimonia and paste the signed message here; the sign-up service checks it against
+// the directory the organization publishes at its own web address (services/identity/orgdir.js).
+
+function renderOrgOption(box) {
+  const url = state.config.identityService;
+  const d = state.config.orgDirectory;
+  if (!box || !url || !d?.domain || !state.identity) return;
+  const org = d.name || d.domain;
+  const words = orgJoinText(state.config.communitySlug || '', String(state.identity.commitment));
+  const tUrl = state.config.testimoniaUrl || 'https://testimonia.dev/';
+  box.innerHTML = `<div class="card stack"><p style="margin:0"><strong>Join as a member of <span translate="no">${esc(org)}</span></strong></p>
+    <p class="note">For people in <span translate="no">${esc(org)}</span>’s staff directory, signed by <span translate="no">${esc(d.domain)}</span>.</p>
+    <ol class="stack" style="margin:0;padding-left:20px">
+      <li>Copy these words: <span class="code" translate="no">${esc(words)}</span> ${copyBtn(words, 'Copy the words')}</li>
+      <li>In <a href="${esc(tUrl)}" target="_blank" rel="noopener">Testimonia</a>, sign them as a message, with the phone or passkey your organization listed.</li>
+      <li>Paste the whole signed message here:</li>
+    </ol>
+    <textarea id="org-signed" rows="5" spellcheck="false" autocomplete="off"></textarea>
+    <button class="primary" id="btn-org-join">Join</button>
+    <p class="note">Only a scrambled fingerprint of your name in the directory is kept, so each person joins once. Your vote stays secret.</p>
+    <p class="status" id="org-status" role="status"></p></div>`;
+  $('btn-org-join').onclick = async () => {
+    const el = $('org-status');
+    const b = $('btn-org-join');
+    b.disabled = true;
+    try {
+      status(el, 'Checking your signed message against the directory…');
+      const res = await fetch(`${url.replace(/\/+$/, '')}/org/join`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...ownershipProof({ serviceUrl: url, identity: state.identity }), signed: $('org-signed').value }) });
+      const out = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(out.error || `The service answered ${res.status}.`);
+      status(el, `Joined as ${out.member?.name || 'a member'}${out.member?.org ? ` of ${out.member.org}` : ''}.`, 'ok');
+      setTimeout(refreshStatus, 800);
+    } catch (e) {
+      status(el, e.message, 'error');
+    } finally {
+      b.disabled = false;
+    }
+  };
 }
 
 // ------------------------------------------------------------- mobile ID
