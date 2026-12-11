@@ -1540,6 +1540,48 @@ test('photos and documents: take, scan, AI reads them, fingerprints check out, t
   await shot('19-attachments');
 });
 
+test('evidence from Testimonia: handed over tab to tab, added unchanged with its seal; or as words to paste', async () => {
+  // A stand-in for Testimonia on its own address: it opens Promissa and hands over a sealed photo and its record.
+  const fake = require('node:http').createServer((_q, res) => {
+    res.writeHead(200, { 'Content-Type': 'text/html' });
+    res.end('<!doctype html><title>Testimonia</title><script>window.handOver=async(url,files)=>{const w=window.open(url+"#from=testimonia");await new Promise((r)=>addEventListener("message",(e)=>{if(e.source===w&&e.data&&e.data.type==="promissa-ready/1")r()}));const fs=files.map((f)=>({name:f.name,type:f.type,bytes:new Uint8Array(f.bytes).buffer}));w.postMessage({type:"testimonia-evidence/1",files:fs},new URL(url).origin,fs.map((f)=>f.bytes));return true}</script>');
+  });
+  const port = await listen(fake);
+  appConfig.testimoniaUrl = `http://127.0.0.1:${port}/`;
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+  const sha = require('node:crypto').createHash('sha256').update(png).digest('hex');
+  const record = { format: 'attest-file/1', file: { sha256: sha, name: 'sealed.png' }, signer: { keyId: 'c'.repeat(64) }, sig: 'x' };
+  const t = await page.context().newPage();
+  await t.goto(`http://127.0.0.1:${port}/`);
+  const files = [{ name: 'sealed.png', type: 'image/png', bytes: [...png] }, { name: 'sealed.png.json', type: 'application/json', bytes: [...Buffer.from(JSON.stringify(record))] }];
+  const [tab] = await Promise.all([t.waitForEvent('popup'), t.evaluate(([url, f]) => window.handOver(url, f), [appUrl, files])]);
+  await tab.waitForSelector('#handoff-note >> text=A file from Testimonia is here', { timeout: 60_000 });
+  await tab.click('#btn-device');
+  await tab.waitForSelector('#screen-home:not([hidden])', { timeout: 60_000 });
+  await tab.click('#nav-petitions');
+  if (!(await tab.$eval('#screen-petitions details', (d) => d.open))) await tab.click('#screen-petitions details summary');
+  await tab.click('#petition-attach [data-handoff]', { timeout: 30_000 });
+  await tab.waitForSelector('#petition-attach >> text=Added 1 file from Testimonia, unchanged, with their seals', { timeout: 120_000 });
+  await tab.fill('#petition-title', 'Clear the blocked drain on Oak Street');
+  await tab.click('#btn-petition');
+  await tab.waitForSelector('#petition-status >> text=Petition started', { timeout: 60_000 });
+  const pid = await c.feedback.petitionCount();
+  const doc = JSON.parse(await c.notices.read((await c.feedback.getPetition(pid)).ref.slice(3)));
+  assert.equal(doc.attachments[0].sha256, sha); // unchanged: the seal still checks
+  assert.deepEqual([doc.attachments[0].seal.by, doc.attachments[0].seal.keyId], ['testimonia', 'c'.repeat(64)]);
+  await tab.close();
+  await t.close();
+  // Words to paste, when Testimonia can't hand over directly.
+  const words = 'Evidence from Testimonia: a content check of “drain.jpg”, sealed with its report.';
+  const w = await page.context().newPage();
+  await w.goto(`${appUrl}#evidence=${Buffer.from(words).toString('base64url')}`);
+  await w.waitForSelector('#handoff-note >> text=Evidence from Testimonia, ready to paste', { timeout: 60_000 });
+  assert.equal(await w.inputValue('#handoff-note textarea'), words);
+  assert.doesNotMatch(w.url(), /#evidence=/);
+  await w.close();
+  delete appConfig.testimoniaUrl;
+});
+
 test('government bodies: set up from a template, public agenda with notice, roll-call vote, on the dashboard', async () => {
   await page.click('#nav-account');
   const auto = ethers.getAddress((await page.textContent('#account-address')).trim());

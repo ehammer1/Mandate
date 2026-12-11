@@ -15,7 +15,8 @@
  */
 
 import { uploadProof, sha256Hex } from '../../client/uploads.js';
-import { readSeal, sealMatches, sealHtml } from './testimonia.js';
+import { readSeal, sealMatches, sealHtml, testimoniaUrl } from './testimonia.js';
+import { receivedFiles, clearReceived } from './handoff.js';
 import { lookOfFile, sameLook } from './look.js';
 
 const MAX_SIDE = 2000;
@@ -232,15 +233,18 @@ export function attachPicker(box, ctx) {
         <label class="button">📄 Scan a document<input type="file" accept="image/*" capture="environment" data-pick="scan" hidden /></label>
       </div>
       ${pages.length ? `<p class="note">${pages.length} page${pages.length === 1 ? '' : 's'} scanned. <label class="button">Add a page<input type="file" accept="image/*" capture="environment" data-pick="scan" hidden /></label> <button type="button" data-done>Done: make the PDF</button></p>` : ''}
+      ${receivedFiles().length ? `<p class="ok">${receivedFiles().length === 1 ? 'A file from Testimonia is' : `${receivedFiles().length} files from Testimonia are`} ready to add. <button type="button" data-handoff>Add the files from Testimonia</button></p>` : ''}
       ${service.ai ? '<label class="row"><input type="checkbox" data-ai checked /> AI reads it: the text, a short summary, a description for screen readers, and a check for private details</label>' : ''}
       <p class="note">Files are public and permanent. Photos are shrunk and their hidden location data removed. Don't include anyone's private details.${ownStorage() ? (ctx.public || anonymousOk(ownStorage()) ? ' Stored in your own storage account (Account screen).' : ' This post is anonymous, so files go to the community\'s storage, not your own account (its share pages could show your name).') : ''}</p>
-      <ul class="list attach-list">${files.map((f, i) => `<li>${f.type.startsWith('image/') ? `<img src="${esc(f.preview)}" alt="" class="attach-thumb" />` : f.type.startsWith('audio/') ? '🎙' : '📄'} <strong>${esc(f.name)}</strong> · ${Math.round(f.size / 1024)} KB${f.ai?.personal_info ? `<p class="warn">▲ AI noticed private details: ${esc(f.ai.personal_info_note || 'please check')}. Remove the file if they should not be public.</p>` : ''}
+      <ul class="list attach-list">${files.map((f, i) => `<li>${f.type.startsWith('image/') ? `<img src="${esc(f.preview)}" alt="" class="attach-thumb" />` : f.type.startsWith('audio/') ? '🎙' : '📄'} <strong>${esc(f.name)}</strong> · ${Math.round(f.size / 1024)} KB${f.report ? ' · Testimonia report' : ''}${f.ai?.personal_info ? `<p class="warn">▲ AI noticed private details: ${esc(f.ai.personal_info_note || 'please check')}. Remove the file if they should not be public.</p>` : ''}
           ${f.type.startsWith('audio/') ? `<label>What it says: a short summary or a transcript (for people who can't listen) <textarea data-transcript="${i}" rows="2" maxlength="8000">${esc(f.transcript || '')}</textarea></label>` : `<label>Description for screen readers <input type="text" data-alt="${i}" value="${esc(f.alt || '')}" maxlength="300" /></label>`}
           <details${f.seal ? ' open' : ''}><summary>Testimonia seal (optional)</summary><label>The Testimonia link or record for this file <input type="text" data-seal="${i}" value="${esc(f.seal || '')}" spellcheck="false" /></label></details>
           ${f.ai?.summary ? `<p class="note">AI summary: ${esc(f.ai.summary)}</p>` : ''}
           <button type="button" data-remove="${i}">Remove</button></li>`).join('')}</ul>
       <p class="status" role="status">${esc(note)}</p>`;
     for (const input of box.querySelectorAll('[data-pick]')) input.onchange = () => pick(input.dataset.pick, [...input.files]);
+    const handoff = box.querySelector('[data-handoff]');
+    if (handoff) handoff.onclick = () => addFromTestimonia();
     for (const b of box.querySelectorAll('[data-remove]')) b.onclick = () => (files.splice(Number(b.dataset.remove), 1), draw());
     for (const a of box.querySelectorAll('[data-alt]')) a.oninput = () => (files[Number(a.dataset.alt)].alt = a.value);
     for (const a of box.querySelectorAll('[data-transcript]')) a.oninput = () => (files[Number(a.dataset.transcript)].transcript = a.value);
@@ -317,6 +321,47 @@ export function attachPicker(box, ctx) {
     return out;
   }
 
+  // Files handed over from Testimonia (handoff.js): each sealed file is matched with its record
+  // and uploaded unchanged (never shrunk), so its seal still checks; a report PDF from a content
+  // check is kept as a Testimonia report. Recordings go on a video platform (link and seal under Videos).
+  const UPLOADABLE = /^(image\/(jpeg|png|webp)|application\/pdf|audio\/(mpeg|mp4|webm|ogg|wav))$/;
+  async function addFromTestimonia() {
+    const all = receivedFiles();
+    const records = [];
+    const binaries = [];
+    for (const f of all) {
+      if (f.type === 'application/json' || /\.json$/i.test(f.name)) {
+        try {
+          const json = new TextDecoder().decode(f.bytes);
+          records.push({ json, seal: readSeal(json) });
+        } catch {
+          /* not a seal record: left out */
+        }
+      } else binaries.push(f);
+    }
+    const skipped = [];
+    let added = 0;
+    try {
+      for (const f of binaries) {
+        const type = f.type === 'audio/x-m4a' ? 'audio/mp4' : f.type;
+        if (!UPLOADABLE.test(type)) {
+          skipped.push(/^video\//.test(type) ? `${f.name} (a recording: post it on a video platform and add its link, with its seal, under Videos)` : `${f.name} (this kind of file can't be added here)`);
+          continue;
+        }
+        const sha = await sha256Hex(f.bytes);
+        const rec = records.find((r) => r.seal.kind !== 'recording' && r.seal.fileHash === sha);
+        setStatus(`Adding ${f.name} from Testimonia, unchanged…`);
+        const out = await upload(f.bytes, type, f.name);
+        files.push({ ...out, name: f.name, preview: /^image\//.test(type) ? URL.createObjectURL(new Blob([f.bytes], { type })) : '', alt: out.ai?.alt || '', ...(rec ? { seal: rec.json, sealedOriginal: true } : {}), ...(!rec && type === 'application/pdf' ? { report: true } : {}) });
+        added++;
+      }
+      clearReceived();
+      draw(`Added ${added} file${added === 1 ? '' : 's'} from Testimonia, unchanged${records.length ? ', with their seals' : ''}.${skipped.length ? ` Not added: ${skipped.join('; ')}.` : ''}`);
+    } catch (e) {
+      setStatus(e.message, 'error');
+    }
+  }
+
   // A Testimonia seal covers the exact bytes of the sealed photo, which shrinking changes. When the
   // seal is for the original the person picked, that original is stored instead, unchanged.
   async function addSeal(i, text) {
@@ -390,6 +435,7 @@ export function attachPicker(box, ctx) {
   };
 
   uploadService(state.config).then(() => draw());
+  document.addEventListener('testimonia-files', () => draw());
   return {
     /** For the published document: what each file is, and its fingerprint. */
     list: () => {
@@ -398,6 +444,7 @@ export function attachPicker(box, ctx) {
         ...(f.cid ? { cid: f.cid } : {}), sha256: f.sha256, type: f.type, size: f.size, name: f.name, ...(Array.isArray(f.locations) ? { locations: f.locations } : {}), alt: String(f.alt || '').slice(0, 300), ...(f.look ? { look: f.look } : {}),
         ...(f.transcript ? { transcript: String(f.transcript).slice(0, 8000) } : {}),
         ...(f.seal ? { seal: sealFor(f) } : {}),
+        ...(f.report ? { testimoniaReport: true } : {}),
         ...(f.ai ? { ai: { summary: f.ai.summary, text: String(f.ai.text || '').slice(0, 8000), kind: f.ai.kind, model: f.ai.model, label: f.ai.label } } : {}),
       }));
     },
@@ -437,6 +484,7 @@ export function attachmentsHtml(cfg, doc, esc) {
         ${media}
         <figcaption>${a.alt ? esc(a.alt) : ''}
           ${a.seal ? sealHtml(cfg, a.seal, esc, { sha256: a.sha256 }) : ''}
+          ${a.testimoniaReport ? `<span class="chip">Testimonia report: its seal checks offline with <a href="${esc(testimoniaUrl(cfg))}" target="_blank" rel="noopener">Testimonia’s checker</a>. Testimonia grades the evidence; people here judge what happened.</span>` : ''}
           ${a.ai?.summary || a.ai?.text ? `<details><summary>What AI read in it (check the original)</summary>${a.ai.summary ? `<p>${esc(a.ai.summary)}</p>` : ''}${a.ai.text ? `<pre class="ai-text">${esc(a.ai.text)}</pre>` : ''}</details>` : ''}
           <button type="button" class="link" data-check="${esc(JSON.stringify(urls))}" data-sha="${esc(a.sha256 || '')}">Check it is unchanged</button>${urls.length > 1 ? ` <span class="muted">(${urls.length} copies)</span>` : ''}${(a.locations || []).some((l) => l?.kind === 'gdrive') ? ' <span class="muted">(stored in Google Drive, which may not allow an automatic check: open it and compare its fingerprint with a checker)</span>' : ''} <span class="check-result" role="status"></span>
           ${img && a.look ? `<label class="link">Compare a copy you saw elsewhere<input type="file" accept="image/*" data-compare="${esc(JSON.stringify(a.look))}" hidden /></label> <span class="check-result" role="status"></span>` : ''}

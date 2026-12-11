@@ -39,6 +39,7 @@ import { wireVideos, videosHtml, videoFields, wireVideoFields, readVideos } from
 import { wireAids, listenTranslateHtml } from './aihelp.js';
 import { wireOnBase } from './onbase.js';
 import { districtOfferHtml, pollDistrictsHtml, wireDistricts } from './districts.js';
+import { startHandoff } from './handoff.js';
 import { renderExplainer } from './explain.js';
 import { informedHtml } from './informed.js';
 import { wireOfficials } from './officials.js';
@@ -138,6 +139,19 @@ async function loadConfig() {
   startTicker(state.provider);
   wireSettings($('reminder-settings'));
   uploadService(cfg).catch(() => {});
+  // Evidence handed over from Testimonia (sealed files, or a review report): answered at once.
+  startHandoff(cfg, {
+    onFiles: (files) => {
+      const n = $('handoff-note');
+      n.hidden = false;
+      n.innerHTML = `<p class="ok" style="margin:0"><strong>${files.length === 1 ? 'A file from Testimonia is' : `${files.length} files from Testimonia are`} here.</strong> Sign in, open the mandate, petition, proposal or review it's for, and tap "Add the files from Testimonia": they're uploaded unchanged, so their seals still check. They stay only in this tab until then.</p>`;
+    },
+    onText: (text) => {
+      const n = $('handoff-note');
+      n.hidden = false;
+      n.innerHTML = `<p style="margin:0"><strong>Evidence from Testimonia, ready to paste.</strong> Copy it into the description of the mandate evidence, petition, proposal or review it's for.</p><textarea readonly rows="5" style="width:100%" translate="no">${esc(text)}</textarea><p class="row">${copyBtn(text, 'Copy the text')}</p>`;
+    },
+  });
   state.vote = new ethers.Contract(cfg.voteAddress, VOTE_ABI, state.provider);
   state.registry = new ethers.Contract(cfg.identityAddress, IDENTITY_ABI, state.provider);
   // Voting contracts v6: whether "keep me signed in" is offered is the community's own voted rule.
