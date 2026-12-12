@@ -597,11 +597,13 @@ function renderOrgOption(box) {
   const org = d.name || d.domain;
   const words = orgJoinText(state.config.communitySlug || '', String(state.identity.commitment));
   const tUrl = state.config.testimoniaUrl || 'https://testimonia.dev/';
+  // Testimonia's signing screen, with the words filled in (#sign=<base64url UTF-8>); it never signs by itself.
+  const signUrl = `${tUrl.replace(/#.*$/, '')}#sign=${btoa(String.fromCharCode(...new TextEncoder().encode(words))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}`;
   box.innerHTML = `<div class="card stack"><p style="margin:0"><strong>Join as a member of <span translate="no">${esc(org)}</span></strong></p>
     <p class="note">For people in <span translate="no">${esc(org)}</span>’s staff directory, signed by <span translate="no">${esc(d.domain)}</span>.</p>
     <ol class="stack" style="margin:0;padding-left:20px">
       <li>Copy these words: <span class="code" translate="no">${esc(words)}</span> ${copyBtn(words, 'Copy the words')}</li>
-      <li>In <a href="${esc(tUrl)}" target="_blank" rel="noopener">Testimonia</a>, sign them as a message, with the phone or passkey your organization listed.</li>
+      <li>In <a href="${esc(signUrl)}" target="_blank" rel="noopener">Testimonia</a> (it opens with the words filled in), sign them as a message, with the phone or passkey your organization listed.</li>
       <li>Paste the whole signed message here:</li>
     </ol>
     <textarea id="org-signed" rows="5" spellcheck="false" autocomplete="off"></textarea>

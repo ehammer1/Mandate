@@ -2590,4 +2590,5 @@ export default {
   "Paste the whole signed message here:": "Pegue aquí todo el mensaje firmado:",
   "Only a scrambled fingerprint of your name in the directory is kept, so each person joins once. Your vote stays secret.": "Solo se guarda una huella codificada de su nombre en el directorio, así que cada persona se une una sola vez. Su voto sigue siendo secreto.",
   "Checking your signed message against the directory…": "Comprobando su mensaje firmado con el directorio…",
+  "(it opens with the words filled in), sign them as a message, with the phone or passkey your organization listed.": "(se abre con las palabras ya escritas), fírmelas como un mensaje, con el teléfono o la llave de acceso que su organización registró.",
 };
