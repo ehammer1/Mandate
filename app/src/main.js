@@ -20,6 +20,7 @@ import { buildBallot } from '../../client/ballot.js';
 import { readSettings, settingsNote, changesOpen, rankedPickerHtml, wireRankers, rankedResultsHtml, groupInfo, groupOptionsHtml, hasSettings, hasGrace, carrierDelivery, fingerprintHeld, wireVoterGroups, V5_ABI, V6_ABI, ERRORS as V5_ERRORS } from './pollsettings.js';
 import { enrolStartUrl, ownershipProof } from '../../client/enrol.js';
 import { joinText as orgJoinText } from '../../client/orgjoin.js';
+import { renderPassportOption } from './passport.js';
 import { voterCodeQr } from '../../client/clerk.js';
 import QRCode from 'qrcode';
 import { wireClerk } from './clerk.js';
@@ -503,8 +504,9 @@ async function refreshStatus() {
       const at = await state.registry.seasonedAt(c);
       extra = `<p>Full voting rights from <strong>${esc(when(at))}</strong> (new residents wait 30 days).</p>`;
     }
-    el.innerHTML = `<p class="big">${esc(TIER[tier])}</p><p>Enrolled by ${esc(iss.name || 'an approved source')}.</p>${extra}${tier === 0 ? '<div id="org-upgrade"></div><div id="mdl-upgrade"></div><div id="mail-upgrade"></div>' : ''}`;
+    el.innerHTML = `<p class="big">${esc(TIER[tier])}</p><p>Enrolled by ${esc(iss.name || 'an approved source')}.</p>${extra}${tier === 0 ? '<div id="org-upgrade"></div><div id="passport-upgrade"></div><div id="mdl-upgrade"></div><div id="mail-upgrade"></div>' : ''}`;
     if (tier === 0) {
+      if (state.config.passport) renderPassportOption($('passport-upgrade'), { state, status, onJoined: () => setTimeout(refreshStatus, 800) });
       if (state.config.orgDirectory?.domain) renderOrgOption($('org-upgrade'));
       await renderMdlOption($('mdl-upgrade'), 'Get full voting rights with your mobile ID');
       await renderMailOption($('mail-upgrade'));
@@ -541,6 +543,7 @@ async function renderJoinOnline() {
   const btn = (p) => `<button data-join="${esc(p.id)}">Continue with ${esc(p.name)}</button>`;
   box.innerHTML = `
     ${state.config.orgDirectory?.domain ? '<div id="org-join"></div>' : ''}
+    ${providers.some((p) => p.kind === 'passport') ? '<div id="passport-join"></div>' : ''}
     ${hasMdl ? '<div id="mdl-join"></div>' : ''}
     ${hasMail ? '<div id="mail-join"></div>' : ''}
     ${verified.length ? `<p><strong>Join as a verified resident</strong></p><div class="stack">${verified.map(btn).join('')}</div>` : ''}
@@ -558,6 +561,7 @@ async function renderJoinOnline() {
         <p class="status" id="email-status" role="status"></p>
       </div>` : ''}`;
   if (state.config.orgDirectory?.domain) renderOrgOption($('org-join'));
+  if (providers.some((p) => p.kind === 'passport')) renderPassportOption($('passport-join'), { state, status, onJoined: () => setTimeout(refreshStatus, 800) });
   if (hasMdl) await renderMdlOption($('mdl-join'), 'Join as a verified resident with your mobile ID');
   if (hasMail) await renderMailOption($('mail-join'));
   if (hasEmail) {

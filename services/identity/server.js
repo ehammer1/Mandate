@@ -131,6 +131,8 @@ async function appleClientSecret(apple, clientId) {
  * @param {object} [o.mailer]              mail.js mailer: verification codes by post to registered addresses (voter-roll cities)
  * @param {() => object} [o.appConfig]     the published app config (for "ask a question" about polls and mandates, and orgDirectory)
  * @param {(url: string) => Promise<object>} [o.fetchJson]  fetch a did:web document or directory (tests)
+ * @param {'local'|'api'} [o.passportVerifier]  where passport proofs are checked (PASSPORT_VERIFIER; default here)
+ * @param {Function} [o.passportVerify]  a stand-in passport check (tests)
  * @param {boolean} [o.askEnabled]          answer residents' questions with Claude (needs ANTHROPIC_API_KEY)
  * @param {object} [o.mdl]                 createMdlVerifier(...): sign-up with a state mobile ID (verified tier)
  * @param {() => object} [o.roll]           the voter roll file (scripts/roll-import.js), or null
@@ -603,6 +605,28 @@ function createIdentityService(o) {
     return [status, status === 200 ? { ...out, member: { name: r.member.name, title: r.member.title, org: r.org.name } } : out];
   }
 
+  // POST /passport/join { commitment, ts, proof, proofs, result } -> { enrolled: 'verified', tx }
+  // A passport through ZKPassport (passport.js, experimental): the proof is made for the app's own
+  // address (the request's origin), bound to this voter code, and gives a unique code per community.
+  async function passportJoin(body, origin) {
+    const cfg = o.appConfig?.() || {};
+    if (!cfg.passport) return [404, { error: 'This community doesn’t take passports.' }];
+    let commitment;
+    try {
+      commitment = verifyOwnership(body.commitment, body.ts, body.proof);
+    } catch {
+      return [400, { error: 'Could not confirm this voter code belongs to you. Please try again.' }];
+    }
+    const me = await registry.issuers(await o.signer.getAddress());
+    if (!me.active || Number(me.maxTier) < 1) return [503, { error: 'Joining with a passport is waiting for the council to approve this service.' }];
+    const { checkPassport, scopeFor } = require('./passport');
+    const r = await checkPassport({ proofs: body.proofs, result: body.result, commitment: String(commitment), cfg, domain: new URL(origin).hostname, verifierMode: o.passportVerifier || 'local', verify: o.passportVerify || null, log });
+    if (!r.ok) return [r.status, { error: r.reason }];
+    const docHash = hmac(`passport|${scopeFor(cfg.communitySlug)}|${r.uniqueId}`);
+    if ((await registry.commitmentOfDoc(docHash)) !== 0n) return [409, { error: 'This passport has already been used to join this community. If you lost your phone, ask the clerk to remove your old voter code.' }];
+    return enrolVerified(commitment, docHash, 'passport (ZKPassport)');
+  }
+
   /** Enroll at the ID-checked level, or upgrade a basic member. */
   async function enrolVerified(commitment, docHash, how) {
     const m = await registry.members(commitment);
@@ -900,6 +924,7 @@ function createIdentityService(o) {
         const list = [...providers.values()].map((p) => ({ id: p.id, name: p.name, tier: p.tier }));
         if (o.emailSender) list.push({ id: 'email', name: 'Email', tier: 0, kind: 'email' });
         if (o.mdl) list.push({ id: 'mdl', name: 'Mobile ID', tier: 1, kind: 'mdl' });
+        if (o.appConfig?.()?.passport) list.push({ id: 'passport', name: 'Passport (ZKPassport)', tier: 1, kind: 'passport' });
         if (o.mailer && o.roll && o.roll() && (o.clerkAnchor ? o.clerkAnchor() : 'id') === 'roll') list.push({ id: 'mail', name: 'Code by mail', tier: 1, kind: 'mail' });
         return res.end(JSON.stringify(list));
       }
@@ -943,7 +968,7 @@ function createIdentityService(o) {
         const [status, out] = await o.uploads.upload(bytes, req.headers, url.searchParams);
         return json(status, out);
       }
-      if (url.pathname.startsWith('/email/') || url.pathname.startsWith('/clerk/') || url.pathname.startsWith('/mdl/') || url.pathname.startsWith('/roll/') || url.pathname === '/org/join' || url.pathname === '/ask' || url.pathname === '/replace' || url.pathname === '/ai/draft' || url.pathname === '/ai/translate') {
+      if (url.pathname.startsWith('/email/') || url.pathname.startsWith('/clerk/') || url.pathname.startsWith('/mdl/') || url.pathname.startsWith('/roll/') || url.pathname === '/org/join' || url.pathname === '/passport/join' || url.pathname === '/ask' || url.pathname === '/replace' || url.pathname === '/ai/draft' || url.pathname === '/ai/translate') {
         // Called from the voter app's page: allow its origin only.
         const origin = req.headers.origin || '';
         const cors = o.allowedReturnOrigins.includes(origin) ? { 'Access-Control-Allow-Origin': origin, Vary: 'Origin' } : {};
@@ -964,7 +989,7 @@ function createIdentityService(o) {
         } catch {
           return json(400, { error: 'Invalid request.' });
         }
-        const route = { '/email/start': () => emailStart(body, ip), '/email/verify': () => emailVerify(body), '/clerk/doc-hash': () => clerkDocHash(body), '/clerk/roll-match': () => clerkRollMatch(body), '/mdl/start': () => mdlStart(body), '/mdl/finish': () => mdlFinish(body, origin), '/roll/mail/start': () => rollMailStart(body, ip), '/roll/mail/verify': () => rollMailVerify(body), '/org/join': () => orgJoin(body), '/ask': () => askQuestion(body, ip), '/replace': () => replaceKey(body), '/ai/draft': () => aiHelp('draft', body, ip), '/ai/translate': () => aiHelp('translate', body, ip) }[url.pathname];
+        const route = { '/email/start': () => emailStart(body, ip), '/email/verify': () => emailVerify(body), '/clerk/doc-hash': () => clerkDocHash(body), '/clerk/roll-match': () => clerkRollMatch(body), '/mdl/start': () => mdlStart(body), '/mdl/finish': () => mdlFinish(body, origin), '/roll/mail/start': () => rollMailStart(body, ip), '/roll/mail/verify': () => rollMailVerify(body), '/org/join': () => orgJoin(body), '/passport/join': () => passportJoin(body, origin), '/ask': () => askQuestion(body, ip), '/replace': () => replaceKey(body), '/ai/draft': () => aiHelp('draft', body, ip), '/ai/translate': () => aiHelp('translate', body, ip) }[url.pathname];
         const [status, out] = route ? await route() : [404, { error: 'Not found' }];
         return json(status, out);
       }
@@ -1068,6 +1093,7 @@ if (require.main === module) {
       assistantUrl: clean(process.env.ASSISTANT_URL), // Promissa Plus subscriptions (the assistant service)
       trustProxy: Number(process.env.TRUST_PROXY ?? 1), // proxies in front (Render: 1)
       mdl,
+      passportVerifier: clean(process.env.PASSPORT_VERIFIER) === 'api' ? 'api' : 'local', // where passport proofs are checked
       mailer: require('./mail').mailerFromEnv(),
       roll: () => (isDefault ? roll : null), // the voter roll belongs to the original community
       rollKey: clean(process.env.ROLL_KEY) || undefined,

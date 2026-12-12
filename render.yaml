@@ -33,6 +33,8 @@ services:
         value: https://promissa.org/config.json
       - key: PUBLIC_URL
         value: https://mandate-identity.onrender.com
+      - key: PASSPORT_VERIFIER     # passports (ZKPassport): "local" checks proofs here (needs about 400 MB more memory: Standard plan), "api" trusts ZKPassport's online checker
+        value: local
       - key: ALLOWED_RETURN_ORIGINS
         value: https://promissa.org,https://ehammer1.github.io
       - key: ISSUER_SEED          # Render generates this; the service derives its key from it

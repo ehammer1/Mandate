@@ -78,6 +78,15 @@ function normalizeSpec(spec) {
     if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(domain)) throw new Error('orgDirectory.domain: the organization\'s own web domain, e.g. "acme.com" (it publishes /.well-known/did.json there)');
     s.orgDirectory = { domain, ...(d.name ? { name: String(d.name).slice(0, 80) } : {}) };
   }
+  // Joining with a passport through ZKPassport (docs/passport.md; experimental).
+  if (s.passport !== undefined) {
+    const p = s.passport === true ? {} : s.passport || {};
+    const minAge = p.minAge === undefined ? 18 : Number(p.minAge);
+    if (!(Number.isInteger(minAge) && minAge >= 16 && minAge <= 25)) throw new Error('passport.minAge: 16 to 25 (default 18)');
+    const nationalities = p.nationalities === undefined ? [] : p.nationalities;
+    if (!Array.isArray(nationalities) || nationalities.some((c) => !/^[A-Z]{3}$/.test(c))) throw new Error('passport.nationalities: ISO 3166 three-letter codes, e.g. ["USA"]');
+    s.passport = { minAge, ...(nationalities.length ? { nationalities } : {}) };
+  }
   // The languages the community's government uses for elections and official notices (docs/languages.md).
   if (s.languages !== undefined) {
     const known = new Set(['en', 'es', 'zh-Hans', 'zh-Hant', 'vi', 'ko', 'tl', 'ja', 'hi', 'bn', 'pa', 'gu', 'ur', 'ar', 'fa', 'he', 'ru', 'uk', 'pl', 'ht', 'fr', 'pt', 'de', 'it', 'so', 'am', 'km', 'lo', 'hmn', 'my', 'ne', 'sw', 'tr', 'nv']);
@@ -239,6 +248,7 @@ function communityConfig(spec, addresses, startBlock, base = {}, services = {}) 
     ...(base.analyticsUrl ? { analyticsUrl: base.analyticsUrl } : {}),
     ...(spec.languages ? { languages: spec.languages } : {}),
     ...(spec.orgDirectory ? { orgDirectory: spec.orgDirectory } : {}),
+    ...(spec.passport ? { passport: spec.passport } : {}),
     ...(spec.keepSignedIn === true ? { keepSignedIn: true } : {}),
     ...(spec.fundingLinks === true ? { fundingLinks: true } : {}),
     ...(spec.communityPlan === true ? { communityPlan: true } : {}), // organizer AI tools (themes, roundup, moderation, evidence notes) // "Support this" links: off until a legal review
