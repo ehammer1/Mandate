@@ -1706,11 +1706,12 @@ async function refreshAdmin() {
   $('roles-note').hidden = !viaCouncil;
   $('btn-grant').textContent = viaCouncil ? 'Propose to the council' : 'Submit';
   $('grant-emergency-row').hidden = !viaCouncil;
-  // Put a new contract on the chain with this wallet (Feedback, the ballot refund fund).
+  // Put a new contract on the chain with this wallet (Feedback, the ballot refund fund). Only a
+  // voting admin can let it open polls directly; otherwise that goes to the council.
   $('admin-deploy').hidden = !(r.admin || r.councilMember);
   if (!$('admin-deploy').hidden && !$('admin-deploy').dataset.ready) {
     $('admin-deploy').dataset.ready = '1';
-    renderDeploy($('admin-deploy'), { state, esc, status, activeSigner, viaCouncil: () => !state.roles?.admin && state.roles?.councilMember, propose: (el, target, data, why) => state.council.propose(el, target, data, why), sendAdminTx });
+    renderDeploy($('admin-deploy'), { state, esc, status, activeSigner, viaCouncil: () => !state.roles?.voteAdmin && !!state.roles?.councilMember, propose: (el, target, data, why) => state.council.propose(el, target, data, why), sendAdminTx });
   }
   $('admin-credits').hidden = true;
   if (state.config.councilAddress) {
