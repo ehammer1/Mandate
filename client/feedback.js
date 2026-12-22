@@ -1,6 +1,8 @@
 /**
  * client/feedback.js - anonymous but verified comments, ratings and petition signatures
- * (Feedback contract). Proofs are made against the voter list as it is now.
+ * (Feedback contract). Comments and signatures are proved against the voter list as it is
+ * now; ratings and marks against the list recorded when the topic opened (or, for a topic
+ * nobody has rated or marked yet, the list as it is now, which the first one records).
  */
 'use strict';
 
@@ -17,13 +19,14 @@ async function myTier(registry, commitment) {
   return m.active ? Number(m.tier) : -1;
 }
 
-async function prove({ provider, feedback, identity, tier, scope, message, artifactsBase }) {
+async function prove({ provider, feedback, identity, tier, scope, message, artifactsBase, onListOf }) {
   const reg = new ethers.Contract(await feedback.identity(), IDENTITY_ABI, provider);
   const groupId = await reg.groupId(tier);
   const sem = new ethers.Contract(await reg.semaphore(), SEMAPHORE_ABI, provider);
-  const [root, size] = await Promise.all([sem.getMerkleTreeRoot(groupId), reg.leafCount(tier)]);
+  let [root, size] = onListOf ? await feedback.topicList(onListOf, tier) : [0n, 0n];
+  if (!root) [root, size] = await Promise.all([sem.getMerkleTreeRoot(groupId), reg.leafCount(tier)]);
   const group = await groupAtSnapshot({ registry: reg, groupId, electorate: size, snapshotRoot: root });
-  if (group.indexOf(identity.commitment) === -1) throw new Error('you are not on this voter list');
+  if (group.indexOf(identity.commitment) === -1) throw new Error(onListOf ? 'you are not on the voter list this topic uses' : 'you are not on this voter list');
   const depth = Math.max(group.depth, 1);
   const p = await generateProof(identity, group, message, scope, depth, artifactsAt(artifactsBase || envArtifacts(), depth));
   return { merkleTreeDepth: p.merkleTreeDepth, merkleTreeRoot: p.merkleTreeRoot, nullifier: p.nullifier, message: p.message, scope: p.scope, points: p.points };
@@ -35,10 +38,10 @@ async function commentProof(o) {
   return prove({ ...o, scope: await o.feedback.commentScope(o.topic, o.ref), message: hashText(o.ref) });
 }
 async function ratingProof(o) {
-  return prove({ ...o, scope: await o.feedback.rateScope(o.topic), message: BigInt(o.score) });
+  return prove({ ...o, scope: await o.feedback.rateScope(o.topic), message: BigInt(o.score), onListOf: o.topic });
 }
 async function markProof(o) {
-  return prove({ ...o, scope: await o.feedback.markScope(o.topic, o.index), message: BigInt(o.lean * 2 + (o.helpful ? 1 : 0)) });
+  return prove({ ...o, scope: await o.feedback.markScope(o.topic, o.index), message: BigInt(o.lean * 2 + (o.helpful ? 1 : 0)), onListOf: o.topic });
 }
 async function signatureProof(o) {
   return prove({ ...o, scope: await o.feedback.petitionScope(o.petitionId), message: BigInt(o.petitionId) });

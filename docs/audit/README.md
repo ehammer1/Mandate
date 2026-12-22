@@ -27,7 +27,7 @@ council governance with public waiting periods.
 | Community rules with fixed bounds | `contracts/Charter.sol` | 72 |
 | Mandates, verification, progress, escrowed budgets | `MandateRegistry.sol`, `Progress.sol`, `BudgetEscrow.sol`, `EscrowFactory.sol` | 466 |
 | Participatory budgeting (quadratic, anonymous) | `CivicBudget.sol` | 206 |
-| Petitions, comments, ratings (anonymous) | `Feedback.sol` | 174 |
+| Petitions, comments, ratings (anonymous) | `Feedback.sol` | 339 |
 | Paper and in-person tallies (two-person rule) | `Tallies.sol` | 236 |
 | Government bodies, roll-call votes, sealed minutes | `Bodies.sol`, `BodyRecords.sol`, `Officials.sol` | 768 |
 | Decision markets (play credits) | `DecisionMarket.sol`, `PlayCredits.sol` | 306 |

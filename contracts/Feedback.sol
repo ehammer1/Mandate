@@ -2,6 +2,7 @@
 pragma solidity 0.8.24;
 
 import {ISemaphore} from "@semaphore-protocol/contracts/interfaces/ISemaphore.sol";
+import {ISemaphoreVerifier} from "@semaphore-protocol/contracts/interfaces/ISemaphoreVerifier.sol";
 
 interface IFeedbackIdentity {
     function semaphore() external view returns (address);
@@ -23,6 +24,8 @@ interface IFeedbackVote {
 
 interface IFeedbackGroups {
     function getMerkleTreeSize(uint256 groupId) external view returns (uint256);
+    function getMerkleTreeRoot(uint256 groupId) external view returns (uint256);
+    function verifier() external view returns (ISemaphoreVerifier);
 }
 
 interface IFeedbackCharter {
@@ -38,6 +41,10 @@ interface IFeedbackCharter {
  *             the text is on the notice board, the comment records who may have said it
  *             (basic member, ID-checked resident or full voting rights), never who
  *   rate      an outcome from 1 to 5, once per person per topic
+ *
+ * Ratings and marks use the member list recorded when the topic opens (its Merkle root
+ * and size, per voter list), like a poll: people who join later don't rate that topic,
+ * and proofs against any other version of the list are refused.
  *   petition  for a vote: when enough residents sign (a share of the voter list set in the
  *             charter), the poll opens by itself and nobody can block it. A petition can
  *             ask to pause or revise a mandate, recall a council member, remove someone's
@@ -72,7 +79,14 @@ contract Feedback {
         uint64 at;
     }
 
+    /// The member list a topic's ratings and marks use, per voter list (tier).
+    struct TopicList {
+        uint256 root;
+        uint256 size;
+    }
+
     mapping(uint256 => bool) public nullifierUsed;
+    mapping(bytes32 => mapping(uint8 => TopicList)) private _lists;
     mapping(bytes32 => Comment[]) private _comments;
     mapping(bytes32 => uint256) public ratingSum;
     mapping(bytes32 => uint256) public ratingCount;
@@ -80,6 +94,7 @@ contract Feedback {
     mapping(uint256 => Petition) private _petitions;
 
     event Commented(bytes32 indexed topic, uint8 tier, string ref, uint256 nullifier);
+    event TopicOpened(bytes32 indexed topic, uint8 tier, uint256 root, uint256 size);
     event Rated(bytes32 indexed topic, uint8 tier, uint8 score);
     event Marked(bytes32 indexed topic, uint256 indexed index, uint8 lean, bool helpful);
     event PetitionCreated(uint256 indexed id, uint8 action, uint8 tier, uint32 needed, string ref);
@@ -95,6 +110,8 @@ contract Feedback {
     error WrongMessage();
     error NullifierUsed();
     error InvalidProof();
+    error WrongRoot();
+    error EmptyList();
     error UnknownPetition();
     error AlreadyOpened();
     error BindingNeedsIdChecked();
@@ -141,7 +158,7 @@ contract Feedback {
     function mark(bytes32 topic, uint256 index, uint8 lean, bool helpful, uint8 tier, ISemaphore.SemaphoreProof calldata proof) external {
         if (index >= _comments[topic].length || lean >= LEANS) revert BadMark();
         uint8 m = lean * 2 + (helpful ? 1 : 0);
-        _prove(tier, markScope(topic, index), m, proof);
+        _proveOnList(topic, tier, markScope(topic, index), m, proof);
         _marks[topic][index][m] += 1;
         emit Marked(topic, index, lean, helpful);
     }
@@ -161,10 +178,33 @@ contract Feedback {
     /// @notice Rate an outcome 1 (failed) to 5 (excellent); once per person per topic.
     function rate(bytes32 topic, uint8 tier, uint8 score, ISemaphore.SemaphoreProof calldata proof) external {
         if (score < 1 || score > 5) revert BadScore();
-        _prove(tier, rateScope(topic), score, proof);
+        _proveOnList(topic, tier, rateScope(topic), score, proof);
         ratingSum[topic] += score;
         ratingCount[topic] += 1;
         emit Rated(topic, tier, score);
+    }
+
+    /// @notice Record the member list (of voter list `tier`) a topic's ratings and marks use.
+    ///         Anyone may call it; the first rating or mark does it too. Later calls change nothing.
+    function openTopic(bytes32 topic, uint8 tier) public returns (uint256 root, uint256 size) {
+        if (tier > 2) revert BadTier();
+        TopicList storage l = _lists[topic][tier];
+        if (l.root == 0) {
+            uint256 groupId = identity.groupId(tier);
+            IFeedbackGroups g = IFeedbackGroups(address(semaphore));
+            uint256 n = g.getMerkleTreeSize(groupId);
+            if (n == 0) revert EmptyList();
+            l.root = g.getMerkleTreeRoot(groupId);
+            l.size = n;
+            emit TopicOpened(topic, tier, l.root, n);
+        }
+        return (l.root, l.size);
+    }
+
+    /// @notice The member list a topic uses for voter list `tier`: (0, 0) until it opens.
+    function topicList(bytes32 topic, uint8 tier) external view returns (uint256 root, uint256 size) {
+        TopicList storage l = _lists[topic][tier];
+        return (l.root, l.size);
     }
 
     // -------------------------------------------------------------- petitions
@@ -248,6 +288,34 @@ contract Feedback {
         if (nullifierUsed[proof.nullifier]) revert NullifierUsed();
         if (!semaphore.verifyProof(identity.groupId(tier), proof)) revert InvalidProof();
         nullifierUsed[proof.nullifier] = true;
+    }
+
+    /// Like _prove, but only against the member list recorded when the topic opened.
+    function _proveOnList(bytes32 topic, uint8 tier, uint256 scope, uint256 message, ISemaphore.SemaphoreProof calldata proof) private {
+        (uint256 root, ) = openTopic(topic, tier);
+        if (proof.merkleTreeRoot != root) revert WrongRoot();
+        if (proof.scope != scope) revert WrongScope();
+        if (proof.message != message) revert WrongMessage();
+        if (nullifierUsed[proof.nullifier]) revert NullifierUsed();
+        if (proof.merkleTreeDepth < 1 || proof.merkleTreeDepth > 32) revert InvalidProof();
+        bool ok;
+        try
+            IFeedbackGroups(address(semaphore)).verifier().verifyProof(
+                [proof.points[0], proof.points[1]],
+                [[proof.points[2], proof.points[3]], [proof.points[4], proof.points[5]]],
+                [proof.points[6], proof.points[7]],
+                [proof.merkleTreeRoot, proof.nullifier, _hashMsg(proof.message), _hashMsg(proof.scope)],
+                proof.merkleTreeDepth
+            )
+        returns (bool r) {
+            ok = r;
+        } catch {}
+        if (!ok) revert InvalidProof();
+        nullifierUsed[proof.nullifier] = true;
+    }
+
+    function _hashMsg(uint256 x) private pure returns (uint256) {
+        return uint256(keccak256(abi.encodePacked(x))) >> 8;
     }
 
     function _open(uint256 id, Petition storage p) private {

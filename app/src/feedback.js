@@ -23,6 +23,7 @@ const FEEDBACK_ABI = [
   'function rateScope(bytes32) view returns (uint256)',
   'function petitionScope(uint256) view returns (uint256)',
   'function markScope(bytes32, uint256) view returns (uint256)',
+  'function topicList(bytes32, uint8) view returns (uint256 root, uint256 size)',
   'function marks(bytes32, uint256, uint256) view returns (uint32[6][])',
   'function nullifierUsed(uint256) view returns (bool)',
   'function commentCount(bytes32) view returns (uint256)',

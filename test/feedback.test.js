@@ -11,7 +11,7 @@ const { ethers } = require('ethers');
 const { Identity } = require('@semaphore-protocol/identity');
 const { deployAll } = require('../scripts/deploy');
 const { buildBallot } = require('../client/ballot');
-const { commentProof, ratingProof, signatureProof, topicOf } = require('../client/feedback');
+const { commentProof, ratingProof, markProof, signatureProof, topicOf, prove } = require('../client/feedback');
 
 process.env.SEMAPHORE_ARTIFACTS_DIR = path.dirname(require.resolve('@zk-kit/semaphore-artifacts/package.json'));
 const DAY = 86_400;
@@ -90,6 +90,54 @@ test('comments and ratings: anonymous but verified, ratings once per person', as
   for (const [i, score] of [[0, 4], [1, 2]]) await send(c.feedback.rate(topic, 2, score, await ratingProof({ provider, feedback: c.feedback, identity: residents[i], tier: 2, topic, score })));
   assert.equal(await errName(c.feedback.rate.staticCall(topic, 2, 5, await ratingProof({ provider, feedback: c.feedback, identity: residents[0], tier: 2, topic, score: 5 }))), 'NullifierUsed');
   assert.deepEqual([await c.feedback.ratingSum(topic), await c.feedback.ratingCount(topic)], [6n, 2n]);
+});
+
+test('ratings and marks use the member list recorded when the topic opens', async () => {
+  const tier = 2;
+  const topic = topicOf('mandate', 77);
+  const later = topicOf('mandate', 78);
+  const sem = new ethers.Contract(await c.identity.semaphore(), ['function verifyProof(uint256, tuple(uint256 merkleTreeDepth, uint256 merkleTreeRoot, uint256 nullifier, uint256 message, uint256 scope, uint256[8] points)) view returns (bool)', 'function getMerkleTreeRoot(uint256) view returns (uint256)'], provider);
+  const groupId = await c.identity.groupId(tier);
+  const rateNow = async (t, who, score) => prove({ provider, feedback: c.feedback, identity: who, tier, scope: await c.feedback.rateScope(t), message: BigInt(score) }); // against the list as it is now
+
+  // A proof for `later`, made before the list changes (so against what becomes an earlier list).
+  const early = await rateNow(later, residents[3], 3);
+  // The first rating opens `topic` and records the list as it is.
+  await send(c.feedback.rate(topic, tier, 5, await ratingProof({ provider, feedback: c.feedback, identity: residents[2], tier, topic, score: 5 })));
+  const [root, size] = await c.feedback.topicList(topic, tier);
+  assert.deepEqual([root, size], [await sem.getMerkleTreeRoot(groupId), BigInt(residents.length)]);
+
+  // Someone joins: the list changes.
+  const newcomer = new Identity('fb-newcomer');
+  const longAgo = (await provider.getBlock('latest')).timestamp - 3 * 365 * DAY;
+  await send(c.identity.connect(clerk).enroll(newcomer.commitment, 1, ethers.id('fb-doc-newcomer'), longAgo));
+  assert.notEqual(await sem.getMerkleTreeRoot(groupId), root);
+
+  // A proof against the recorded list still passes, after the change.
+  await send(c.feedback.rate(topic, tier, 4, await ratingProof({ provider, feedback: c.feedback, identity: residents[3], tier, topic, score: 4 })));
+  assert.deepEqual([await c.feedback.ratingSum(topic), await c.feedback.ratingCount(topic)], [9n, 2n]);
+  // The newcomer joined later: no proof for this topic, and one against the newer list is refused.
+  await assert.rejects(ratingProof({ provider, feedback: c.feedback, identity: newcomer, tier, topic, score: 1 }), /not on the voter list this topic uses/);
+  const newer = await rateNow(topic, newcomer, 1);
+  assert.equal(await sem.verifyProof(groupId, newer), true); // the shared group would accept it
+  assert.equal(await errName(c.feedback.rate.staticCall(topic, tier, 1, newer)), 'WrongRoot');
+
+  // `later` opens now, on the newer list: a proof against the earlier list is refused,
+  // even though it is still in the shared group's window of recent lists.
+  await send(c.feedback.openTopic(later, tier));
+  assert.equal(await sem.verifyProof(groupId, early), true);
+  assert.equal(await errName(c.feedback.rate.staticCall(later, tier, 3, early)), 'WrongRoot');
+  await send(c.feedback.rate(later, tier, 3, await ratingProof({ provider, feedback: c.feedback, identity: newcomer, tier, topic: later, score: 3 })));
+
+  // Marks on a topic's comments follow the same list.
+  const ref = 'nb:0x' + 'f'.repeat(64);
+  await send(c.feedback.comment(topic, tier, ref, await commentProof({ provider, feedback: c.feedback, identity: newcomer, tier, topic, ref })));
+  const index = Number(await c.feedback.commentCount(topic)) - 1;
+  await send(c.feedback.mark(topic, index, 1, true, tier, await markProof({ provider, feedback: c.feedback, identity: residents[4], tier, topic, index, lean: 1, helpful: true })));
+  await assert.rejects(markProof({ provider, feedback: c.feedback, identity: newcomer, tier, topic, index, lean: 0, helpful: true }), /not on the voter list this topic uses/);
+  const markNewer = await prove({ provider, feedback: c.feedback, identity: newcomer, tier, scope: await c.feedback.markScope(topic, index), message: 1n });
+  assert.equal(await errName(c.feedback.mark.staticCall(topic, index, 0, true, tier, markNewer)), 'WrongRoot');
+  assert.equal(Number((await c.feedback.marks(topic, index, 1))[0][3]), 1);
 });
 
 test('a petition opens its own poll; the public pauses a mandate, then revises it with a new responsible party', async () => {
