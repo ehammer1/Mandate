@@ -23,7 +23,7 @@
   "escrowFactoryAddress": "0x667f0ba6Fa2E4e4a463A47c3f92138C70bd000fA",
   "charterAddress": "0x33716008843aDc13330A84192bEF88F2C9d74D8E",
   "budgetAddress": "0x012c5bf442Ff4ea5E18204D0Eb4A876b4A10B7FC",
-  "feedbackAddress": "0xa73f6e4eaCA9f63725F59764c7705c4d2199713d",
+  "feedbackAddress": "0xbe8964D2120C3558f70eFBE86f283C3998A52345",
   "previousCouncilAddress": "0x4c0eC8820a4514DdB8aA3D98dEf878c6e296797F",
   "explanationsUrl": "https://raw.githubusercontent.com/ehammer1/Mandate/watchdog/explanations/",
   "feedUrl": "https://raw.githubusercontent.com/ehammer1/Mandate/watchdog/feed.xml",

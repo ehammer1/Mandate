@@ -17,7 +17,7 @@
     "officials": "0xDd3EaA21Cfe1f00a74C716F68d388429c0aBB814",
     "voterGroups": "0xD5D581eC5d5069ecA14DA455375C0e78bBA7E512",
     "bodies": "0x15d6D0D04d79218C1d81bB7a3f8951E110387Ce0",
-    "feedback": "0xa73f6e4eaCA9f63725F59764c7705c4d2199713d",
+    "feedback": "0xbe8964D2120C3558f70eFBE86f283C3998A52345",
     "assemblies": "0xce891598b8f889910084c5BA0F0Eb8bF929Ac83F",
     "agenda": "0x364207b1f4B7a24645645Ce96ff34ac9121FeD9a",
     "notices": "0x11Fed0E7f8DD6280fbE9Fa7119609CF85a946016",
@@ -122,5 +122,11 @@
         "tallies": "0x7266CFb43A832C2AF968473F7628c0d0d32bb5Ff"
       }
     ]
-  }
+  },
+  "replaced": [
+    {
+      "feedback": "0xa73f6e4eaCA9f63725F59764c7705c4d2199713d",
+      "at": "2026-12-22T10:44:57.372Z"
+    }
+  ]
 }
