@@ -558,7 +558,8 @@ test('council: one member proposes a new clerk, another approves, it runs after 
   assert.equal(await newFeedback.identity(), await c.identity.getAddress());
   assert.equal(await newFeedback.vote(), await c.vote.getAddress());
   await page.click('#btn-deploy-role');
-  await page.waitForSelector('#deploy-role-status >> text=Proposed', { timeout: 60_000 });
+  // A direct admin grants it at once; a council member proposes it.
+  await page.waitForFunction(() => /Proposed|done/.test(document.querySelector('#deploy-role-status').textContent), null, { timeout: 60_000 });
   delete appConfig.councilAddress;
 });
 
