@@ -37,6 +37,8 @@ services:
         value: local
       - key: PASSPORT_FOR_ALL      # "true": every community offers passports (one can turn them off with "passport": false); set it after moving to Standard
         sync: false
+      - key: PILOTS                # city pilots: "code=organizer@email;code2=..." (docs/pilot.md)
+        sync: false
       - key: ALLOWED_RETURN_ORIGINS
         value: https://promissa.org,https://ehammer1.github.io
       - key: ISSUER_SEED          # Render generates this; the service derives its key from it

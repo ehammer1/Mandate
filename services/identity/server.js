@@ -133,6 +133,7 @@ async function appleClientSecret(apple, clientId) {
  * @param {(url: string) => Promise<object>} [o.fetchJson]  fetch a did:web document or directory (tests)
  * @param {'local'|'api'} [o.passportVerifier]  where passport proofs are checked (PASSPORT_VERIFIER; default here)
  * @param {boolean} [o.passportForAll]  offer passports in every community that hasn't turned them off (PASSPORT_FOR_ALL)
+ * @param {object} [o.pilots]            city pilots (pilot.js): "done"/"stuck" counts and the owner's summary
  * @param {Function} [o.passportVerify]  a stand-in passport check (tests)
  * @param {boolean} [o.askEnabled]          answer residents' questions with Claude (needs ANTHROPIC_API_KEY)
  * @param {object} [o.mdl]                 createMdlVerifier(...): sign-up with a state mobile ID (verified tier)
@@ -929,6 +930,11 @@ function createIdentityService(o) {
         const roll = o.roll && o.roll();
         return res.end(JSON.stringify(roll ? { loaded: true, state: roll.state, records: roll.records, createdAt: roll.createdAt, digest: roll.digest } : { loaded: false }));
       }
+      if (url.pathname === '/pilot/summary' && req.method === 'GET') {
+        const [st, out] = o.pilots ? o.pilots.summary(url.searchParams.get('code') || '', url.searchParams.get('key') || '') : [404, { error: 'There are no pilots here.' }];
+        res.writeHead(st, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+        return res.end(JSON.stringify(out, null, 2));
+      }
       if (url.pathname === '/providers') {
         res.writeHead(200, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' });
         const list = [...providers.values()].map((p) => ({ id: p.id, name: p.name, tier: p.tier }));
@@ -978,7 +984,7 @@ function createIdentityService(o) {
         const [status, out] = await o.uploads.upload(bytes, req.headers, url.searchParams);
         return json(status, out);
       }
-      if (url.pathname.startsWith('/email/') || url.pathname.startsWith('/clerk/') || url.pathname.startsWith('/mdl/') || url.pathname.startsWith('/roll/') || url.pathname === '/org/join' || url.pathname === '/passport/join' || url.pathname === '/ask' || url.pathname === '/replace' || url.pathname === '/ai/draft' || url.pathname === '/ai/translate') {
+      if (url.pathname.startsWith('/email/') || url.pathname.startsWith('/clerk/') || url.pathname.startsWith('/mdl/') || url.pathname.startsWith('/roll/') || url.pathname === '/org/join' || url.pathname === '/passport/join' || url.pathname === '/pilot/event' || url.pathname === '/ask' || url.pathname === '/replace' || url.pathname === '/ai/draft' || url.pathname === '/ai/translate') {
         // Called from the voter app's page: allow its origin only.
         const origin = req.headers.origin || '';
         const cors = o.allowedReturnOrigins.includes(origin) ? { 'Access-Control-Allow-Origin': origin, Vary: 'Origin' } : {};
@@ -999,7 +1005,7 @@ function createIdentityService(o) {
         } catch {
           return json(400, { error: 'Invalid request.' });
         }
-        const route = { '/email/start': () => emailStart(body, ip), '/email/verify': () => emailVerify(body), '/clerk/doc-hash': () => clerkDocHash(body), '/clerk/roll-match': () => clerkRollMatch(body), '/mdl/start': () => mdlStart(body), '/mdl/finish': () => mdlFinish(body, origin), '/roll/mail/start': () => rollMailStart(body, ip), '/roll/mail/verify': () => rollMailVerify(body), '/org/join': () => orgJoin(body), '/passport/join': () => passportJoin(body, origin), '/ask': () => askQuestion(body, ip), '/replace': () => replaceKey(body), '/ai/draft': () => aiHelp('draft', body, ip), '/ai/translate': () => aiHelp('translate', body, ip) }[url.pathname];
+        const route = { '/email/start': () => emailStart(body, ip), '/email/verify': () => emailVerify(body), '/clerk/doc-hash': () => clerkDocHash(body), '/clerk/roll-match': () => clerkRollMatch(body), '/mdl/start': () => mdlStart(body), '/mdl/finish': () => mdlFinish(body, origin), '/roll/mail/start': () => rollMailStart(body, ip), '/roll/mail/verify': () => rollMailVerify(body), '/org/join': () => orgJoin(body), '/passport/join': () => passportJoin(body, origin), '/pilot/event': async () => (o.pilots ? o.pilots.event(body) : [404, { error: 'There are no pilots here.' }]), '/ask': () => askQuestion(body, ip), '/replace': () => replaceKey(body), '/ai/draft': () => aiHelp('draft', body, ip), '/ai/translate': () => aiHelp('translate', body, ip) }[url.pathname];
         const [status, out] = route ? await route() : [404, { error: 'Not found' }];
         return json(status, out);
       }
@@ -1087,6 +1093,13 @@ if (require.main === module) {
         return [];
       }
     };
+    // City pilots (#pilot=<code>): one set for every community, with a summary each morning.
+    const { createPilots, parsePilots, scheduleMornings } = require('./pilot');
+    const pilotList = parsePilots(process.env.PILOTS);
+    const pilots = Object.keys(pilotList).length
+      ? createPilots({ pilots: pilotList, pepper: need('IDENTITY_PEPPER'), sender: senderFromEnv(), stateFile: clean(process.env.PILOT_STATE_FILE), publicUrl: need('PUBLIC_URL'), log: (m) => console.log(`[identity] ${m}`) })
+      : null;
+    if (pilots) scheduleMornings(pilots);
     // One sign-up service per community: its own voter list, the same issuer key and pepper.
     const make = (identityAddress, publicUrl, appConfig, isDefault) => createIdentityService({
       providers,
@@ -1105,6 +1118,7 @@ if (require.main === module) {
       mdl,
       passportVerifier: clean(process.env.PASSPORT_VERIFIER) === 'api' ? 'api' : 'local', // where passport proofs are checked
       passportForAll: clean(process.env.PASSPORT_FOR_ALL) === 'true', // passports in every community (needs the Standard plan with "local")
+      pilots,
       mailer: require('./mail').mailerFromEnv(),
       roll: () => (isDefault ? roll : null), // the voter roll belongs to the original community
       rollKey: clean(process.env.ROLL_KEY) || undefined,

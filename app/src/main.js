@@ -42,6 +42,7 @@ import { wireAids, listenTranslateHtml } from './aihelp.js';
 import { wireOnBase } from './onbase.js';
 import { districtOfferHtml, pollDistrictsHtml, wireDistricts } from './districts.js';
 import { startHandoff } from './handoff.js';
+import { startPilot } from './pilot.js';
 import { renderExplainer } from './explain.js';
 import { informedHtml } from './informed.js';
 import { wireOfficials } from './officials.js';
@@ -142,6 +143,7 @@ async function loadConfig() {
   wireSettings($('reminder-settings'));
   uploadService(cfg).catch(() => {});
   // Evidence handed over from Testimonia (sealed files, or a review report): answered at once.
+  startPilot(cfg); // #demo or #pilot=<code>: the guided city pilot checklist
   startHandoff(cfg, {
     onFiles: (files) => {
       const n = $('handoff-note');
