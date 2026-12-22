@@ -19,5 +19,18 @@ esbuild
     define: { 'process.env.NODE_DEBUG': 'false', global: 'globalThis' },
     logLevel: 'warning',
   })
-  .then((r) => console.log(`built app/dist/${r.warnings.length ? ` (${r.warnings.length} warnings)` : ''}`))
+  .then((r) => {
+    // The contracts an admin can deploy from the Admin screen (client/deployables.js), as compiled
+    // from this repository (scripts/compile.js): published with the app so anyone can compare.
+    const fs = require('fs');
+    const out = path.join(root, 'app', 'dist', 'contracts');
+    fs.mkdirSync(out, { recursive: true });
+    for (const d of Object.values(require('../client/deployables').DEPLOYABLES)) {
+      const src = path.join(root, 'build', `${d.artifact}.json`);
+      if (!fs.existsSync(src)) continue; // not compiled here: the Admin screen says it isn't published
+      const { abi, bytecode } = JSON.parse(fs.readFileSync(src, 'utf8'));
+      fs.writeFileSync(path.join(out, `${d.artifact}.json`), JSON.stringify({ abi, bytecode }));
+    }
+    console.log(`built app/dist/${r.warnings.length ? ` (${r.warnings.length} warnings)` : ''}`);
+  })
   .catch(() => process.exit(1));

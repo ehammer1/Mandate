@@ -9,7 +9,7 @@ name: Voter app (GitHub Pages)
 on:
   push:
     branches: [main]
-    paths: ['app/**', 'client/**', 'scripts/build-app.js', 'package.json', 'package-lock.json', '.github/workflows/pages.yml']
+    paths: ['app/**', 'client/**', 'contracts/**', 'scripts/build-app.js', 'package.json', 'package-lock.json', '.github/workflows/pages.yml']
   workflow_dispatch:
 
 permissions:
@@ -35,6 +35,7 @@ jobs:
       # --force: ganache (a test-only dependency) bundles a macOS-only package that
       # otherwise fails npm's platform check on Linux; --ignore-scripts runs nothing from it.
       - run: npm ci --ignore-scripts --force
+      - run: node scripts/compile.js # the contracts the Admin screen can deploy are published with the app
       - run: node scripts/build-app.js
       - name: Use the Base testnet deployment
         run: cp app/config.base-sepolia.json app/config.json

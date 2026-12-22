@@ -44,7 +44,9 @@ jobs:
           DEPLOYER_PRIVATE_KEY: ${{ secrets.DEPLOYER_PRIVATE_KEY }}
           CONTRACT: ${{ inputs.contract }}
           COMMUNITY: ${{ inputs.community }}
-        run: node scripts/deploy-contract.js "$CONTRACT" $COMMUNITY | tee -a "$GITHUB_STEP_SUMMARY"
+        run: |
+          set -o pipefail # a failed deploy stops here, instead of going on to publish
+          node scripts/deploy-contract.js "$CONTRACT" $COMMUNITY 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Publish the new address
         env:
           CONTRACT: ${{ inputs.contract }}

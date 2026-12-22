@@ -545,6 +545,20 @@ test('council: one member proposes a new clerk, another approves, it runs after 
   assert.equal((await c.identity.issuers(desk)).name, 'Council desk');
   assert.equal((await c.identity.issuers(desk)).active, true);
   await shot('8-council-done');
+
+  // A council member puts a new Feedback contract on the chain with their wallet, then proposes
+  // that it may open polls (petitions open their own polls).
+  await page.click('#nav-admin');
+  await page.waitForSelector('#admin-deploy:not([hidden]) >> text=Put a new contract on the chain');
+  await page.selectOption('#deploy-kind', 'feedback');
+  await page.click('#btn-deploy');
+  await page.waitForSelector('#deploy-status >> text=Deployed.', { timeout: 60_000 });
+  const deployed = (await page.textContent('#deploy-result .code')).trim();
+  const newFeedback = new ethers.Contract(deployed, ['function identity() view returns (address)', 'function vote() view returns (address)'], provider);
+  assert.equal(await newFeedback.identity(), await c.identity.getAddress());
+  assert.equal(await newFeedback.vote(), await c.vote.getAddress());
+  await page.click('#btn-deploy-role');
+  await page.waitForSelector('#deploy-role-status >> text=Proposed', { timeout: 60_000 });
   delete appConfig.councilAddress;
 });
 

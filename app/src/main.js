@@ -43,6 +43,7 @@ import { wireOnBase } from './onbase.js';
 import { districtOfferHtml, pollDistrictsHtml, wireDistricts } from './districts.js';
 import { startHandoff } from './handoff.js';
 import { startPilot } from './pilot.js';
+import { renderDeploy } from './deploy.js';
 import { renderExplainer } from './explain.js';
 import { informedHtml } from './informed.js';
 import { wireOfficials } from './officials.js';
@@ -1705,6 +1706,12 @@ async function refreshAdmin() {
   $('roles-note').hidden = !viaCouncil;
   $('btn-grant').textContent = viaCouncil ? 'Propose to the council' : 'Submit';
   $('grant-emergency-row').hidden = !viaCouncil;
+  // Put a new contract on the chain with this wallet (Feedback, the ballot refund fund).
+  $('admin-deploy').hidden = !(r.admin || r.councilMember);
+  if (!$('admin-deploy').hidden && !$('admin-deploy').dataset.ready) {
+    $('admin-deploy').dataset.ready = '1';
+    renderDeploy($('admin-deploy'), { state, esc, status, activeSigner, viaCouncil: () => !state.roles?.admin && state.roles?.councilMember, propose: (el, target, data, why) => state.council.propose(el, target, data, why), sendAdminTx });
+  }
   $('admin-credits').hidden = true;
   if (state.config.councilAddress) {
     const credits = new ethers.Contract(state.config.creditsAddress, ['function owner() view returns (address)'], state.provider);
