@@ -35,6 +35,8 @@ services:
         value: https://mandate-identity.onrender.com
       - key: PASSPORT_VERIFIER     # passports (ZKPassport): "local" checks proofs here (needs about 400 MB more memory: Standard plan), "api" trusts ZKPassport's online checker
         value: local
+      - key: PASSPORT_FOR_ALL      # "true": every community offers passports (one can turn them off with "passport": false); set it after moving to Standard
+        sync: false
       - key: ALLOWED_RETURN_ORIGINS
         value: https://promissa.org,https://ehammer1.github.io
       - key: ISSUER_SEED          # Render generates this; the service derives its key from it

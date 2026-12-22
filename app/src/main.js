@@ -506,7 +506,7 @@ async function refreshStatus() {
     }
     el.innerHTML = `<p class="big">${esc(TIER[tier])}</p><p>Enrolled by ${esc(iss.name || 'an approved source')}.</p>${extra}${tier === 0 ? '<div id="org-upgrade"></div><div id="passport-upgrade"></div><div id="mdl-upgrade"></div><div id="mail-upgrade"></div>' : ''}`;
     if (tier === 0) {
-      if (state.config.passport) renderPassportOption($('passport-upgrade'), { state, status, onJoined: () => setTimeout(refreshStatus, 800) });
+      if (await passportOffered()) renderPassportOption($('passport-upgrade'), { state, status, onJoined: () => setTimeout(refreshStatus, 800) });
       if (state.config.orgDirectory?.domain) renderOrgOption($('org-upgrade'));
       await renderMdlOption($('mdl-upgrade'), 'Get full voting rights with your mobile ID');
       await renderMailOption($('mail-upgrade'));
@@ -640,6 +640,17 @@ function renderOrgOption(box) {
 // shares only what the service asks for, signed by the state: never a photo or name.
 
 const mdlSupported = () => typeof window !== 'undefined' && 'DigitalCredential' in window && !!navigator.credentials?.get;
+
+/** Whether the sign-up service offers joining with a passport here (every community, or this one). */
+async function passportOffered() {
+  const url = state.config.identityService;
+  if (!url || state.config.passport === false) return false;
+  try {
+    return (await (await fetch(`${url.replace(/\/+$/, '')}/providers`, { cache: 'no-store' })).json()).some((p) => p.kind === 'passport');
+  } catch {
+    return false;
+  }
+}
 
 async function renderMdlOption(box, label) {
   const url = state.config.identityService;

@@ -132,6 +132,7 @@ async function appleClientSecret(apple, clientId) {
  * @param {() => object} [o.appConfig]     the published app config (for "ask a question" about polls and mandates, and orgDirectory)
  * @param {(url: string) => Promise<object>} [o.fetchJson]  fetch a did:web document or directory (tests)
  * @param {'local'|'api'} [o.passportVerifier]  where passport proofs are checked (PASSPORT_VERIFIER; default here)
+ * @param {boolean} [o.passportForAll]  offer passports in every community that hasn't turned them off (PASSPORT_FOR_ALL)
  * @param {Function} [o.passportVerify]  a stand-in passport check (tests)
  * @param {boolean} [o.askEnabled]          answer residents' questions with Claude (needs ANTHROPIC_API_KEY)
  * @param {object} [o.mdl]                 createMdlVerifier(...): sign-up with a state mobile ID (verified tier)
@@ -608,9 +609,18 @@ function createIdentityService(o) {
   // POST /passport/join { commitment, ts, proof, proofs, result } -> { enrolled: 'verified', tx }
   // A passport through ZKPassport (passport.js, experimental): the proof is made for the app's own
   // address (the request's origin), bound to this voter code, and gives a unique code per community.
+  /** A community's passport settings: its own, none if it turned passports off, else the defaults when offered to all. */
+  function passportSettings(cfg) {
+    if (cfg?.passport === false) return null;
+    if (cfg?.passport) return cfg.passport;
+    return o.passportForAll ? {} : null;
+  }
+
   async function passportJoin(body, origin) {
-    const cfg = o.appConfig?.() || {};
-    if (!cfg.passport) return [404, { error: 'This community doesn’t take passports.' }];
+    const app = o.appConfig?.() || {};
+    const settings = passportSettings(app);
+    const cfg = { ...app, passport: settings };
+    if (!settings) return [404, { error: 'This community doesn’t take passports.' }];
     let commitment;
     try {
       commitment = verifyOwnership(body.commitment, body.ts, body.proof);
@@ -924,7 +934,7 @@ function createIdentityService(o) {
         const list = [...providers.values()].map((p) => ({ id: p.id, name: p.name, tier: p.tier }));
         if (o.emailSender) list.push({ id: 'email', name: 'Email', tier: 0, kind: 'email' });
         if (o.mdl) list.push({ id: 'mdl', name: 'Mobile ID', tier: 1, kind: 'mdl' });
-        if (o.appConfig?.()?.passport) list.push({ id: 'passport', name: 'Passport (ZKPassport)', tier: 1, kind: 'passport' });
+        if (passportSettings(o.appConfig?.())) list.push({ id: 'passport', name: 'Passport (ZKPassport)', tier: 1, kind: 'passport' });
         if (o.mailer && o.roll && o.roll() && (o.clerkAnchor ? o.clerkAnchor() : 'id') === 'roll') list.push({ id: 'mail', name: 'Code by mail', tier: 1, kind: 'mail' });
         return res.end(JSON.stringify(list));
       }
@@ -1094,6 +1104,7 @@ if (require.main === module) {
       trustProxy: Number(process.env.TRUST_PROXY ?? 1), // proxies in front (Render: 1)
       mdl,
       passportVerifier: clean(process.env.PASSPORT_VERIFIER) === 'api' ? 'api' : 'local', // where passport proofs are checked
+      passportForAll: clean(process.env.PASSPORT_FOR_ALL) === 'true', // passports in every community (needs the Standard plan with "local")
       mailer: require('./mail').mailerFromEnv(),
       roll: () => (isDefault ? roll : null), // the voter roll belongs to the original community
       rollKey: clean(process.env.ROLL_KEY) || undefined,

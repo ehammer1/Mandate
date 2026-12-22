@@ -32,7 +32,12 @@ proof circuits, and on its circuit host for the circuits' keys.
 
 ## Setting it up
 
-In the community's spec (`communities/<slug>.json`), or its app config:
+**For every community at once:** set `PASSPORT_FOR_ALL=true` on the sign-up service. Every community
+then offers it, from 18 and with any nationality, unless its spec says otherwise. A community turns
+it off with `"passport": false`.
+
+**For one community, or with its own settings:** in the community's spec (`communities/<slug>.json`),
+or its app config:
 
 ```json
 "passport": { "minAge": 18, "nationalities": ["USA"] }

@@ -79,7 +79,7 @@ function normalizeSpec(spec) {
     s.orgDirectory = { domain, ...(d.name ? { name: String(d.name).slice(0, 80) } : {}) };
   }
   // Joining with a passport through ZKPassport (docs/passport.md; experimental).
-  if (s.passport !== undefined) {
+  if (s.passport !== undefined && s.passport !== false) {
     const p = s.passport === true ? {} : s.passport || {};
     const minAge = p.minAge === undefined ? 18 : Number(p.minAge);
     if (!(Number.isInteger(minAge) && minAge >= 16 && minAge <= 25)) throw new Error('passport.minAge: 16 to 25 (default 18)');
@@ -248,7 +248,7 @@ function communityConfig(spec, addresses, startBlock, base = {}, services = {}) 
     ...(base.analyticsUrl ? { analyticsUrl: base.analyticsUrl } : {}),
     ...(spec.languages ? { languages: spec.languages } : {}),
     ...(spec.orgDirectory ? { orgDirectory: spec.orgDirectory } : {}),
-    ...(spec.passport ? { passport: spec.passport } : {}),
+    ...(spec.passport || spec.passport === false ? { passport: spec.passport } : {}),
     ...(spec.keepSignedIn === true ? { keepSignedIn: true } : {}),
     ...(spec.fundingLinks === true ? { fundingLinks: true } : {}),
     ...(spec.communityPlan === true ? { communityPlan: true } : {}), // organizer AI tools (themes, roundup, moderation, evidence notes) // "Support this" links: off until a legal review

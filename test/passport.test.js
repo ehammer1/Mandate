@@ -69,6 +69,7 @@ test("ZKPassport's own check, on a real recorded proof made for its test site: r
 // ------------------------------------------------------------------ through the sign-up service
 
 let provider, c, service, serviceUrl;
+let appCfg = { communitySlug: 'acme', passport: { minAge: 18 } };
 const APP = 'https://promissa.example';
 const freePort = () => new Promise((r) => { const s = net.createServer().listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => r(p)); }); });
 // A stand-in for the library's check: a "passport" is named in the proof; its unique code depends on the scope, as ZKPassport's does.
@@ -94,7 +95,8 @@ before(async () => {
     signer: issuer,
     identityAddress: await c.identity.getAddress(),
     allowedReturnOrigins: [APP],
-    appConfig: () => ({ communitySlug: 'acme', passport: { minAge: 18 } }),
+    appConfig: () => appCfg,
+    passportForAll: true,
     passportVerify: standIn,
     rateLimitPerMin: 1000,
     allowInsecure: true,
@@ -125,4 +127,18 @@ test('one join per passport in a community; bound to the voter code; chips only;
   assert.match((await join(new Identity('passport-bo'), { valid: true, passport: 'P-BO' }, { boundTo: ana.commitment })).error, /made for another voter code/);
   assert.match((await join(new Identity('passport-cy'), { valid: false })).error, /doesn’t check: Age is below the minimum/);
   assert.match((await join(new Identity('passport-di'), { valid: true, passport: 'P-DI', camera: true })).error, /read from its chip/);
+});
+
+test('offered in every community unless it turns passports off', async () => {
+  const offered = async () => (await (await fetch(`${serviceUrl}/providers`)).json()).some((p) => p.kind === 'passport');
+  try {
+    appCfg = { communitySlug: 'acme' }; // no passport settings: the defaults (over 18, any nationality)
+    assert.equal(await offered(), true);
+    appCfg = { communitySlug: 'acme', passport: false };
+    assert.equal(await offered(), false);
+    const res = await fetch(`${serviceUrl}/passport/join`, { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: APP }, body: '{}' });
+    assert.equal(res.status, 404);
+  } finally {
+    appCfg = { communitySlug: 'acme', passport: { minAge: 18 } };
+  }
 });

@@ -17,7 +17,7 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 export function renderPassportOption(box, ctx) {
   const { state } = ctx;
   const url = state.config.identityService;
-  if (!box || !url || !state.config.passport || !state.identity) return;
+  if (!box || !url || !state.identity) return;
   const { minAge, nationalities } = settingsOf(state.config);
   box.innerHTML = `<div class="card stack"><p style="margin:0"><strong>Join with your passport</strong> <span class="chip">experimental</span></p>
     <p class="note">With the free ZKPassport app, your phone reads your passport’s chip and proves only that you are over ${minAge}${nationalities.length ? ' and of an eligible nationality' : ''}. Your name, passport number, photo and birth date never leave your phone. Each passport can join this community once.</p>
