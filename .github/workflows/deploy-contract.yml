@@ -1,0 +1,61 @@
+# Puts one new contract on a live community (scripts/deploy-contract.js) and publishes the
+# app's new address. Run it by hand: Actions -> "Deploy a contract" -> Run workflow.
+# Needs the repository secret DEPLOYER_PRIVATE_KEY (the deployer account's key, with a little
+# Base Sepolia ETH for fees). The key never appears in the logs.
+name: Deploy a contract
+
+on:
+  workflow_dispatch:
+    inputs:
+      contract:
+        description: 'What to deploy'
+        type: choice
+        options: [feedback, refunds]
+        required: true
+      community:
+        description: 'Community slug (empty for the main community; e.g. demo)'
+        type: string
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+  actions: write # to start the app's publish workflow afterwards
+
+concurrency:
+  group: deploy-contract
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts --force
+      - run: node scripts/compile.js
+      - name: Deploy
+        env:
+          NETWORK: base-sepolia
+          DEPLOYER_PRIVATE_KEY: ${{ secrets.DEPLOYER_PRIVATE_KEY }}
+          CONTRACT: ${{ inputs.contract }}
+          COMMUNITY: ${{ inputs.community }}
+        run: node scripts/deploy-contract.js "$CONTRACT" $COMMUNITY | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Publish the new address
+        env:
+          CONTRACT: ${{ inputs.contract }}
+          COMMUNITY: ${{ inputs.community }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add app deployments
+          git commit -m "New ${CONTRACT} contract for ${COMMUNITY:-main} (Base Sepolia)"
+          git push origin HEAD:main
+      - name: Publish the app
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run pages.yml --ref main

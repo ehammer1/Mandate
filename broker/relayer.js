@@ -21,6 +21,8 @@
  *   RATE_LIMIT_PER_MIN    per client IP, default 30
  *   CORS_ORIGIN           default * (ballots carry no secrets)
  *   CONFIRMATIONS         default 1
+ *   REFUND_POOL           a ballot-refund fund (contracts/BallotRefunds.sol) to deliver ballots
+ *                         through and be paid back from; or `refundsAddress` in the config
  *
  * Privacy: logs never include client IPs, and the relayer stores nothing.
  * Operators should still front it with a privacy-preserving proxy (or Tor)
@@ -82,8 +84,11 @@ const AGENDA_ABI = [
 
 const MAX_BODY = 16 * 1024;
 
-function createRelayer({ provider, signer, voteAddress, budgetAddress, feedbackAddress, noticeBoardAddress, talliesAddress, agendaAddress, petitionsAddress, districtsAddress, rateLimitPerMin = 30, corsOrigin = '*', confirmations = 1, log = console.log }) {
+function createRelayer({ provider, signer, voteAddress, budgetAddress, feedbackAddress, noticeBoardAddress, talliesAddress, agendaAddress, petitionsAddress, districtsAddress, refundsAddress, rateLimitPerMin = 30, corsOrigin = '*', confirmations = 1, log = console.log }) {
   const vote = new ethers.Contract(voteAddress, VOTE_ABI, signer);
+  // Through the community's refund fund, when it has one: the ballot goes on to the voting
+  // contract unchanged and at once, and the fund pays this relayer back.
+  const refunds = refundsAddress ? new ethers.Contract(refundsAddress, [`function cast(uint256 pollId, ${PROOF} b)`], signer) : null;
   const budget = budgetAddress ? new ethers.Contract(budgetAddress, BUDGET_ABI, signer) : null;
   const feedback = feedbackAddress ? new ethers.Contract(feedbackAddress, FEEDBACK_ABI, signer) : null;
   const tallies = talliesAddress ? new ethers.Contract(talliesAddress, ['function checkIn(uint256 pollId, uint32 place, tuple(uint256 merkleTreeDepth, uint256 merkleTreeRoot, uint256 nullifier, uint256 message, uint256 scope, uint256[8] points) proof)', 'error NotOpen()', 'error AlreadyCheckedIn()', 'error BadProof()', 'error BadInput()'], signer) : null;
@@ -176,7 +181,7 @@ function createRelayer({ provider, signer, voteAddress, budgetAddress, feedbackA
     const { pollId, ballot, held } = parseBallot(await readJson(req));
     // A ballot a carrier fingerprinted before the close is delivered with its path to the
     // fingerprint (anyone may deliver it; the contract checks the fingerprint was published in time).
-    const fn = held ? vote.deliverHeld : vote.castBallot;
+    const fn = held ? vote.deliverHeld : refunds ? refunds.cast : vote.castBallot;
     const args = held ? [pollId, ballot, held.root, held.path] : [pollId, ballot];
     const key = `${pollId}:${ballot.nullifier}`;
     // A second ballot from the same voter changes their vote (the contract refuses the same
@@ -596,10 +601,13 @@ if (require.main === module) {
     let districtsAddress = clean('DISTRICTS_ADDRESS');
     let agendaAddress = clean('AGENDA_ADDRESS');
     let rpcUrl = clean('RPC_URL');
+    const refundsOf = new Map(); // voting contract (lowercase) => its refund fund
+    const refundPool = clean('REFUND_POOL');
     const loadConfig = async () => (await fetch(`${configUrl}${configUrl.includes('?') ? '&' : '?'}t=${Date.now()}`, { cache: 'no-store' })).json();
     if (configUrl) {
       const cfg = await loadConfig();
       voteAddress = cfg.voteAddress;
+      if (ethers.isAddress(cfg.refundsAddress || '')) refundsOf.set(String(cfg.voteAddress).toLowerCase(), cfg.refundsAddress);
       budgetAddress = budgetAddress || cfg.budgetAddress || '';
       feedbackAddress = feedbackAddress || cfg.feedbackAddress || '';
       noticeBoardAddress = noticeBoardAddress || cfg.noticeBoardAddress || '';
@@ -621,6 +629,7 @@ if (require.main === module) {
       fail('RELAYER_PRIVATE_KEY is not a valid private key (expected 0x followed by 64 hex characters).');
     }
     voteAddress = ethers.getAddress(voteAddress);
+    if (ethers.isAddress(refundPool)) refundsOf.set(voteAddress.toLowerCase(), refundPool);
     console.log(`[relayer] paying fees from ${signer.address}`);
     const addr = (a) => (ethers.isAddress(a || '') ? ethers.getAddress(a) : undefined);
     const build = (vote, budget, fb, tal = talliesAddress, nb = noticeBoardAddress, ag = agendaAddress, pp = petitionsAddress, dd = districtsAddress) =>
@@ -635,6 +644,7 @@ if (require.main === module) {
         agendaAddress: addr(ag),
         petitionsAddress: addr(pp),
         districtsAddress: addr(dd),
+        refundsAddress: addr(refundsOf.get(String(vote).toLowerCase())),
         rateLimitPerMin: Number(process.env.RATE_LIMIT_PER_MIN || 30),
         corsOrigin: process.env.CORS_ORIGIN || '*',
         confirmations: Number(process.env.CONFIRMATIONS || 1),
@@ -652,7 +662,7 @@ if (require.main === module) {
     const indexUrl = indexUrlFrom(configUrl, clean('COMMUNITIES_URL'));
     if (indexUrl) {
       const sync = () =>
-        syncCommunities(router, indexUrl, (c) => (drawConfigs.set(c.voteAddress, c), build(ethers.getAddress(c.voteAddress), addr(c.budgetAddress) || '', addr(c.feedbackAddress) || '', addr(c.talliesAddress) || '', addr(c.noticeBoardAddress) || '', addr(c.agendaAddress) || '', addr(c.petitionsAddress) || '', addr(c.districtsAddress) || '').listeners('request')[0]), {
+        syncCommunities(router, indexUrl, (c) => (drawConfigs.set(c.voteAddress, c), ethers.isAddress(c.refundsAddress || '') && refundsOf.set(String(c.voteAddress).toLowerCase(), c.refundsAddress), build(ethers.getAddress(c.voteAddress), addr(c.budgetAddress) || '', addr(c.feedbackAddress) || '', addr(c.talliesAddress) || '', addr(c.noticeBoardAddress) || '', addr(c.agendaAddress) || '', addr(c.petitionsAddress) || '', addr(c.districtsAddress) || '').listeners('request')[0]), {
           log: (m) => console.log(`[relayer] ${m}`),
         }).catch((e) => console.log(`[relayer] community list unavailable: ${e.message}`));
       await sync();
@@ -676,8 +686,12 @@ if (require.main === module) {
           const f = addr(cfg.feedbackAddress) || '';
           const t = addr(cfg.talliesAddress) || '';
           const ag = addr(cfg.agendaAddress) || '';
+          const rf = addr(refundPool) || addr(cfg.refundsAddress) || '';
+          const rfChanged = rf !== (addr(refundsOf.get(v.toLowerCase())) || '');
+          if (rf) refundsOf.set(v.toLowerCase(), rf);
+          else refundsOf.delete(v.toLowerCase());
           const current = ethers.isAddress(budgetAddress || '') ? ethers.getAddress(budgetAddress) : '';
-          if (v === voteAddress && b === current && f === (addr(feedbackAddress) || '') && t === (addr(talliesAddress) || '') && ag === (addr(agendaAddress) || '')) return;
+          if (v === voteAddress && b === current && f === (addr(feedbackAddress) || '') && t === (addr(talliesAddress) || '') && ag === (addr(agendaAddress) || '') && !rfChanged) return;
           const next = build(v, b, f, t, noticeBoardAddress, ag).listeners('request')[0];
           router.setDefault(next);
           console.log(`[relayer] now serving voting ${v}${b ? ` and civic budget ${b}` : ''}`);
