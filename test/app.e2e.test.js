@@ -865,6 +865,30 @@ test('mandate lifecycle: binding poll, vote, mandate, budget, evidence, verifica
   await page.click('#mandate-1 [data-post-update]');
   await page.waitForSelector('#mandate-1 .progress-box >> text=60% done', { timeout: 60_000 });
 
+  // An AI agent works on it: the responsible party says so, with a link to the agent's records.
+  await page.click('#mandate-1 .progress-box details.progress-form > summary');
+  await page.click('#mandate-1 .progress-form summary:has-text("An AI agent works on this mandate")');
+  await page.fill('#mandate-1 [data-f="ag-name"]', 'SignalBot');
+  await page.fill('#mandate-1 [data-f="ag-operator"]', 'Acme Civic AI');
+  await page.fill('#mandate-1 [data-f="ag-may"]', 'schedule the installation crews');
+  await page.fill('#mandate-1 [data-f="ag-records"]', 'http://not-secure.example/records');
+  await page.click('#mandate-1 [data-declare-agent]');
+  await page.waitForSelector('#mandate-1 .progress-box >> text=must start with https://');
+  await page.fill('#mandate-1 [data-f="ag-records"]', 'https://records.example/signalbot.json');
+  await page.click('#mandate-1 [data-declare-agent]');
+  await page.waitForSelector('#mandate-1 .agent-box >> text=run by Acme Civic AI', { timeout: 60_000 });
+  assert.match(await page.textContent('#mandate-1 .agent-box'), /The responsible party’s statement.*It may: schedule the installation crews/s);
+  assert.equal(await page.getAttribute('#mandate-1 .agent-box a', 'href'), 'https://records.example/signalbot.json');
+  assert.match(await page.textContent('#mandate-1 .agent-box'), /never votes or signs for residents/);
+  // Its work is reported by the responsible party, labelled as the agent's.
+  await page.click('#mandate-1 .progress-box details.progress-form > summary');
+  await page.fill('#mandate-1 [data-f="text"]', 'Crews booked for Monday.');
+  await page.check('#mandate-1 [data-f="by-agent"]');
+  await page.click('#mandate-1 [data-post-update]');
+  await page.waitForSelector('#mandate-1 .progress-box >> text=Updates (3)', { timeout: 60_000 });
+  await page.click('#mandate-1 .progress-box details:has(> summary:has-text("Updates")) > summary');
+  assert.match(await page.textContent('#mandate-1 .progress-box'), /AI agent’s work, as reported by the responsible party/);
+
   await page.fill('#evidence-1', 'Installed on 3 March. Photos: example.org/elm');
   await page.click('#mandate-1 button[data-act="evidence"]');
   await page.waitForSelector('#mandate-1 >> text=Evidence under review', { timeout: 60_000 });
