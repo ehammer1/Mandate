@@ -23,7 +23,8 @@ async function prove({ provider, feedback, identity, tier, scope, message, artif
   const reg = new ethers.Contract(await feedback.identity(), IDENTITY_ABI, provider);
   const groupId = await reg.groupId(tier);
   const sem = new ethers.Contract(await reg.semaphore(), SEMAPHORE_ABI, provider);
-  let [root, size] = onListOf ? await feedback.topicList(onListOf, tier) : [0n, 0n];
+  let [root, size] = [0n, 0n];
+  if (onListOf) [root, size] = await feedback.topicList(onListOf, tier).catch(() => [0n, 0n]); // older contracts: the list as it is now
   if (!root) [root, size] = await Promise.all([sem.getMerkleTreeRoot(groupId), reg.leafCount(tier)]);
   const group = await groupAtSnapshot({ registry: reg, groupId, electorate: size, snapshotRoot: root });
   if (group.indexOf(identity.commitment) === -1) throw new Error(onListOf ? 'you are not on the voter list this topic uses' : 'you are not on this voter list');
