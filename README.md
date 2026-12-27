@@ -75,6 +75,7 @@ Design rules:
 | `broker/attestor.js` | Verifier node: watches evidence, runs the checks, pins a report, attests on-chain |
 | `broker/upload.js` | Pins specs, evidence and reports to IPFS through Pinata |
 | `dashboard/index.html` | Public mandate and market tracker (simulation for now) |
+| `app/nyc-demo.html` | Independent demo tracker of New York City's participatory budget winners as mandates (`docs/nyc-peoples-money-demo.md`) |
 | `test/` | Contract tests, oracle tests, attestor end-to-end test |
 
 ## Mandate spec
