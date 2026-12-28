@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>The People's Money, after the vote: independent demo tracker</title>
+  <meta name="description" content="Independent demo: what happens after New Yorkers vote on The People's Money. Each winning project as a public commitment with a deadline, evidence and independent checks." />
+  <meta name="robots" content="noindex" />
+  <link rel="icon" href="icons/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    .banner { border: 2px solid var(--warn); border-radius: var(--radius); padding: 12px 14px; margin: 8px 0 16px; background: var(--panel); }
+    .banner strong { color: var(--warn); }
+    .tiles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin: 12px 0; }
+    @media (min-width: 640px) { .tiles { grid-template-columns: repeat(4, 1fr); } }
+    .tile { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; }
+    .tile .n { font-size: 24px; font-weight: 700; line-height: 1.15; font-variant-numeric: tabular-nums; }
+    .tile .l { color: var(--muted); font-size: 14px; }
+    .how ol { padding-left: 20px; margin: 6px 0; }
+    .tools { display: grid; gap: 10px; }
+    @media (min-width: 640px) { .tools { grid-template-columns: 1fr 1fr; } }
+    .tools label { display: block; font-size: 14px; color: var(--muted); margin-bottom: 4px; }
+    .meta { font-size: 14px; color: var(--muted); font-weight: 400; }
+    .phead { display: flex; gap: 8px; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; }
+    .phead h3 { flex: 1 1 200px; }
+    .tchip { display: inline-block; font-size: 13px; font-weight: 600; padding: 3px 10px; border-radius: 999px; border: 1.5px solid currentColor; white-space: nowrap; }
+    .tchip.muted { color: var(--muted); } .tchip.warn { color: var(--warn); } .tchip.ok { color: var(--ok); } .tchip.error { color: var(--error); }
+    dl.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; margin: 10px 0 0; }
+    dl.facts dt { font-size: 13px; color: var(--muted); }
+    dl.facts dd { margin: 0; font-weight: 600; }
+    details h4 { font-size: 15px; margin: 14px 0 4px; }
+    details ol, details ul { padding-left: 20px; margin: 4px 0; }
+    ul.panel { list-style: none; padding: 0; }
+    ul.panel li { display: flex; justify-content: space-between; gap: 8px; border-top: 1px solid var(--line); padding: 6px 0; }
+    .sim button { min-height: 44px; padding: 6px 12px; font-size: 15px; }
+    .flag label { display: block; font-size: 14px; margin-bottom: 4px; }
+    .flag button { margin-top: 6px; min-height: 44px; }
+    a { color: var(--accent); }
+    footer.src { border-top: 1px solid var(--line); margin-top: 28px; padding-top: 12px; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="bar">
+      <a class="brand" href="./"><picture><source srcset="icons/lockup-white.svg" media="(prefers-color-scheme: dark)" /><img src="icons/lockup.svg" alt="Promissa Protocol" width="168" height="53" /></picture></a>
+      <nav aria-label="Main"><a class="button" href="./">Open the app</a></nav>
+    </div>
+  </header>
+  <main>
+    <div class="banner" role="note"><strong>Demo.</strong> <span id="disclaimer"></span></div>
+    <p class="eyebrow">New York City · participatory budget</p>
+    <h1>The People's Money, after the vote</h1>
+    <p>New Yorkers voted on how to spend part of the City budget. This demo shows what could come next: every winning project as a public commitment, with who delivers it, by when, the evidence, and independent checks that anyone can follow.</p>
+    <p class="meta" id="cycle"></p>
+    <div class="tiles" id="tiles"></div>
+
+    <section class="card how" aria-labelledby="h-how">
+      <h2 id="h-how" style="margin-top:0">How this would work for real</h2>
+      <ol>
+        <li><strong>The agency posts evidence</strong> when a milestone is reached: reports, receipts, photos.</li>
+        <li><strong>Independent verifiers check it</strong> against the success criteria residents can read. A set number of them must agree (for example 2 of 3); no single checker decides.</li>
+        <li><strong>Residents see progress and can flag problems.</strong> Every step stays on a public record that nobody can quietly edit later, and a missed deadline shows up on its own.</li>
+      </ol>
+      <p class="meta">Here, every project starts as "Not started (demo)". Open a project and use "Try the flow" to see these steps on that one project; nothing you do there describes the real project.</p>
+    </section>
+
+    <section aria-labelledby="h-find">
+      <h2 id="h-find">Find a project</h2>
+      <div class="filters" id="borough-filters" role="group" aria-label="Show borough"></div>
+      <div class="tools">
+        <div><label for="status-filter">Status</label><select id="status-filter"></select></div>
+        <div><label for="search">Search projects</label><input type="search" id="search" autocomplete="off" /></div>
+      </div>
+      <p class="meta" id="count" aria-live="polite"></p>
+    </section>
+
+    <div id="projects"></div>
+    <p class="card meta" id="not-loaded"></p>
+    <p class="sr-only" id="live" aria-live="polite"></p>
+
+    <footer class="src" aria-labelledby="h-src">
+      <h2 id="h-src">Sources and data quality</h2>
+      <ul id="sources"></ul>
+      <p class="meta" id="quality"></p>
+      <p class="meta">Open source: Promissa Protocol (Apache-2.0). This page sets no cookies and loads no tracking or third-party scripts.</p>
+    </footer>
+  </main>
+  <script type="module" src="dist/nyc-demo.js"></script>
+</body>
+</html>
