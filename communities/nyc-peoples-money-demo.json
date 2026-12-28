@@ -2,179 +2,397 @@
   "kind": "mandate-tracker-demo",
   "slug": "nyc-peoples-money-demo",
   "name": "The People's Money: winning projects tracker (independent demo)",
-  "disclaimer": "Independent demo, not affiliated with or endorsed by the City of New York or the Civic Engagement Commission. Project data from public sources as of 27 Dec 2026; statuses are illustrative until the responsible agencies submit evidence.",
+  "disclaimer": "Independent demo, not affiliated with or endorsed by the City of New York or the Civic Engagement Commission. Project data from public sources as of 28 Dec 2026; statuses are illustrative until the responsible agencies submit evidence.",
   "program": {
     "name": "The People's Money",
     "runBy": "NYC Civic Engagement Commission (CEC)",
     "cycle": 4,
     "totalBudgetUsd": 4000000,
     "winningProjects": 20,
-    "voters": 130000,
-    "votersNote": "\"Over 130,000 New Yorkers\" per the CEC press release; per-borough voter counts as shown on the CEC Winning Ideas page.",
-    "votersByBorough": { "Bronx": 35067, "Brooklyn": 31952, "Manhattan": 18626, "Queens": 35585, "Staten Island": 13188 },
+    "voters": 134418,
+    "votersNote": "134,418 voters (122,380 in person on paper ballots, 12,038 online), 6 May to 21 Jun 2026, per the CEC Winning Ideas page and press release; per-borough counts from the Winning Ideas page.",
+    "votersByBorough": {
+      "Bronx": 35067,
+      "Brooklyn": 31952,
+      "Manhattan": 18626,
+      "Queens": 35585,
+      "Staten Island": 13188
+    },
     "winnersAnnounced": "2026-08-27",
-    "implementation": "Projects are carried out by community organizations that apply to the CEC; applications were due 28 Oct 2026 (per CEC pages). The implementing organizations had not been published in the sources reached.",
+    "implementation": "Projects are carried out by community-based organizations that apply to the CEC. Applications closed 28 Oct 2026; the CEC scored them 2 to 20 Nov 2026, notified selected organizations on 25 Nov 2026 and onboarded them on 2 Dec 2026. Project Implementation runs 2 Dec 2026 to 31 Dec 2027. The selected organizations had not been published on the CEC pages checked on 28 Dec 2026.",
     "sources": [
-      { "label": "CEC press release: winning projects from The People's Money vote", "url": "https://www.nyc.gov/site/civicengagement/news/nyc-cec-winning-projects-082726.page" },
-      { "label": "CEC participation site: The People's Money, 4th cycle, 3.2 Winning Ideas", "url": "https://www.participate.nyc.gov/processes/Citywidepb2025/f/113/" },
-      { "label": "CEC participation site: 4.0 Project Implementation", "url": "https://www.participate.nyc.gov/processes/Citywidepb2025/f/105/" },
-      { "label": "CEC newsletter, September 2026", "url": "https://www.nyc.gov/assets/civicengagement/newsletters/NYCCivicEngagement_2026_09_11.html" }
+      {
+        "label": "CEC participation site: The People's Money, 4th cycle, 3.2 Winning Ideas (official titles, descriptions, per-borough amounts and voter counts)",
+        "url": "https://www.participate.nyc.gov/processes/Citywidepb2025/f/113/"
+      },
+      {
+        "label": "CEC press release, 27 Aug 2026: winning projects from The People's Money vote (20 winners, $4 million, 134,418 voters)",
+        "url": "https://www.nyc.gov/site/civicengagement/news/nyc-cec-winning-projects-082726.page"
+      },
+      {
+        "label": "CEC participation site: 4.0 Project Implementation (selection timeline, implementation period)",
+        "url": "https://www.participate.nyc.gov/processes/Citywidepb2025/f/105/"
+      },
+      {
+        "label": "CEC newsletter, September 2026 (implementation partners receive $165,000 to $235,000)",
+        "url": "https://www.nyc.gov/assets/civicengagement/newsletters/NYCCivicEngagement_2026_09_11.html"
+      },
+      {
+        "label": "CEC press release, 15 Oct 2026: fifth cycle launch (cycle 4 implementation starting)",
+        "url": "https://www.nyc.gov/site/civicengagement/news/cec-launches-fifth-cycle-of-citywide-participatory-budgeting.page"
+      }
     ],
-    "checked": "2026-12-27",
-    "dataQuality": "nyc.gov and participate.nyc.gov could not be opened from the build environment (blocked by its network settings). Every field below comes from web-search excerpts of those official pages, not from the pages themselves. Titles marked titleExact:false are descriptions of the project, not its official title. Amounts are null unless an excerpt tied an amount to that borough; those are marked amountConfirmed:false. Only 10 of the 20 winners could be identified; the rest are listed as not yet loaded. Run scripts/nyc-demo-data.js with the official list to replace this file."
+    "checked": "2026-12-28",
+    "dataQuality": "All 20 winning projects, with their official titles, descriptions and amounts, were copied from the CEC's Winning Ideas page on 28 Dec 2026 (loaded with scripts/nyc-demo-data.js); the per-borough amounts add up to the $4,000,000 total. Not published on the CEC pages reached: the implementing organization of each project, per-project vote counts (the CEC's detailed results breakdown is hosted on a separate site that could not be opened from the build environment) and per-project delivery dates. The deadline shown is the end of the CEC's implementation period, not a per-project date.",
+    "votersExact": true
   },
   "defaults": {
-    "deadline": "2027-06-30",
-    "deadlineNote": "Illustrative only: the end of City fiscal year 2027. No official delivery date was published in the sources reached.",
-    "verifiers": { "threshold": 2, "of": 3, "panel": ["Independent auditor (demo)", "Community board volunteer (demo)", "AI evidence checker (demo)"] },
+    "deadline": "2027-12-31",
+    "deadlineNote": "End of the CEC's Project Implementation period for cycle 4 (2 Dec 2026 to 31 Dec 2027, per the CEC's 4.0 Project Implementation page). No per-project delivery date has been published.",
+    "verifiers": {
+      "threshold": 2,
+      "of": 3,
+      "panel": [
+        "Independent auditor (demo)",
+        "Community board volunteer (demo)",
+        "AI evidence checker (demo)"
+      ]
+    },
     "milestones": [
-      { "id": "m1", "text": "Implementing organization selected and announced" },
-      { "id": "m2", "text": "Program launched and open to residents" },
-      { "id": "m3", "text": "Final report: who was served and how the money was spent" }
+      {
+        "id": "m1",
+        "text": "Implementing organization selected and announced"
+      },
+      {
+        "id": "m2",
+        "text": "Program launched and open to residents"
+      },
+      {
+        "id": "m3",
+        "text": "Final report: who was served and how the money was spent"
+      }
     ],
     "criteria": [
-      { "id": "c1", "text": "Delivers the project residents voted for, in the borough they voted in", "required": true },
-      { "id": "c2", "text": "Spending report shows the allocated amount used for this project", "required": true },
-      { "id": "c3", "text": "Public summary of results in plain language", "required": false }
-    ]
+      {
+        "id": "c1",
+        "text": "Delivers the project residents voted for, in the borough they voted in",
+        "required": true
+      },
+      {
+        "id": "c2",
+        "text": "Spending report shows the allocated amount used for this project",
+        "required": true
+      },
+      {
+        "id": "c3",
+        "text": "Public summary of results in plain language",
+        "required": false
+      }
+    ],
+    "deadlineOfficial": true
   },
   "mandates": [
     {
-      "id": "bx-mobile-health-clinic",
+      "id": "bronx-money-management-workshops-for-youth",
       "borough": "Bronx",
-      "title": "Bronx Mobile Health Clinic",
+      "title": "Money Management Workshops for Youth",
       "titleExact": true,
-      "description": "A mobile health clinic serving Bronx residents; named among the winning health initiatives (preventive care).",
+      "description": "Through interactive lessons and practical activities, youth will be taught the basics of saving, investing, budgeting, and entrepreneurship.",
       "amountUsd": 200000,
-      "amountConfirmed": false,
-      "amountNote": "An excerpt of the Winning Ideas page says each Bronx idea receives $200,000; not checked against the page.",
-      "agency": "NYC Civic Engagement Commission (funder)",
-      "implementer": null,
-      "cycle": 4,
-      "source": "https://www.nyc.gov/site/civicengagement/news/nyc-cec-winning-projects-082726.page",
-      "checked": "2026-12-27"
-    },
-    {
-      "id": "bx-youth-money-management",
-      "borough": "Bronx",
-      "title": "Youth money-management workshop series",
-      "titleExact": false,
-      "description": "Workshops teaching young people to manage money.",
-      "amountUsd": 200000,
-      "amountConfirmed": false,
-      "amountNote": "An excerpt of the Winning Ideas page says each Bronx idea receives $200,000; not checked against the page.",
+      "amountConfirmed": true,
+      "amountNote": "Amount as published in the source.",
       "agency": "NYC Civic Engagement Commission (funder)",
       "implementer": null,
       "cycle": 4,
       "source": "https://www.participate.nyc.gov/processes/Citywidepb2025/f/113/",
-      "checked": "2026-12-27"
+      "checked": "2026-12-28"
     },
     {
-      "id": "bx-autism-inclusive-programs",
+      "id": "bronx-inclusive-programming-for-children-on-the-autism-spect",
       "borough": "Bronx",
-      "title": "Inclusive programs for children on the autism spectrum",
-      "titleExact": false,
-      "description": "Inclusive programming for children on the autism spectrum.",
+      "title": "Inclusive Programming for Children on the Autism Spectrum",
+      "titleExact": true,
+      "description": "Create extracurricular programs and services for children on the autism spectrum. Activities could include sports, music, dance, art, and computers.",
       "amountUsd": 200000,
-      "amountConfirmed": false,
-      "amountNote": "An excerpt of the Winning Ideas page says each Bronx idea receives $200,000; not checked against the page.",
+      "amountConfirmed": true,
+      "amountNote": "Amount as published in the source.",
       "agency": "NYC Civic Engagement Commission (funder)",
       "implementer": null,
       "cycle": 4,
       "source": "https://www.participate.nyc.gov/processes/Citywidepb2025/f/113/",
-      "checked": "2026-12-27"
+      "checked": "2026-12-28"
     },
     {
-      "id": "bx-block-beautification-trees",
+      "id": "bronx-working-together-to-make-your-block-better",
       "borough": "Bronx",
-      "title": "Block beautification and tree care",
-      "titleExact": false,
-      "description": "A block-beautification and tree-care program.",
+      "title": "Working Together to Make Your Block Better",
+      "titleExact": true,
+      "description": "This program brings people together to beautify their block and make connections with activities like tree pit care, gardening, and litter patrols.",
       "amountUsd": 200000,
-      "amountConfirmed": false,
-      "amountNote": "An excerpt of the Winning Ideas page says each Bronx idea receives $200,000; not checked against the page.",
+      "amountConfirmed": true,
+      "amountNote": "Amount as published in the source.",
       "agency": "NYC Civic Engagement Commission (funder)",
       "implementer": null,
       "cycle": 4,
       "source": "https://www.participate.nyc.gov/processes/Citywidepb2025/f/113/",
-      "checked": "2026-12-27"
+      "checked": "2026-12-28"
     },
     {
-      "id": "bk-special-needs-family-wellness",
+      "id": "bronx-the-bronx-mobile-health-clinic",
+      "borough": "Bronx",
+      "title": "The Bronx Mobile Health Clinic",
+      "titleExact": true,
+      "description": "A mobile clinic to screen for common health issues. Pop-up festivals will focus on promotion and preventative care for those without insurance.",
+      "amountUsd": 200000,
+      "amountConfirmed": true,
+      "amountNote": "Amount as published in the source.",
+      "agency": "NYC Civic Engagement Commission (funder)",
+      "implementer": null,
+      "cycle": 4,
+      "source": "https://www.participate.nyc.gov/processes/Citywidepb2025/f/113/",
+      "checked": "2026-12-28"
+    },
+    {
+      "id": "bronx-wellness-workshops-for-bronx-residents",
+      "borough": "Bronx",
+      "title": "Wellness Workshops for Bronx Residents",
+      "titleExact": true,
+      "description": "Workshops to help people combat chronic disease and stress. Participants will build community and improve wellness with movement & mindfulness.",
+      "amountUsd": 200000,
+      "amountConfirmed": true,
+      "amountNote": "Amount as published in the source.",
+      "agency": "NYC Civic Engagement Commission (funder)",
+      "implementer": null,
+      "cycle": 4,
+      "source": "https://www.participate.nyc.gov/processes/Citywidepb2025/f/113/",
+      "checked": "2026-12-28"
+    },
+    {
+      "id": "brooklyn-community-choice-food-and-supplies-pantry-pop-up-th",
+      "borough": "Brooklyn",
+      "title": "Community Choice Food and Supplies Pantry Pop-up + “The People’s Designed by Community” Fellowship Program",
+      "titleExact": true,
+      "description": "A mobile, choice-based pantry that allows families to select their own groceries, fresh produce, hygiene supplies, and household essentials. This project's funding includes $88K in additional funding and facilitation support for the Designed by Community (DxC) Fellowship Program.",
+      "amountUsd": 235000,
+      "amountConfirmed": true,
+      "amountNote": "The Winning Ideas page gives $235,000 for each Brooklyn idea and says this project's funding includes $88K in additional funding and facilitation support for the Designed by Community (DxC) Fellowship Program; whether the $88K is inside or on top of the $235,000 is not stated. The 20 borough amounts add up to the $4,000,000 total.",
+      "agency": "NYC Civic Engagement Commission (funder)",
+      "implementer": null,
+      "cycle": 4,
+      "source": "https://www.participate.nyc.gov/processes/Citywidepb2025/f/113/",
+      "checked": "2026-12-28"
+    },
+    {
+      "id": "brooklyn-youth-services-hub",
+      "borough": "Brooklyn",
+      "title": "Youth Services Hub",
+      "titleExact": true,
+      "description": "A center providing arts and culture, college and career readiness, holistic social services, mental health support and more for youth up to age 25.",
+      "amountUsd": 235000,
+      "amountConfirmed": true,
+      "amountNote": "Amount as published in the source.",
+      "agency": "NYC Civic Engagement Commission (funder)",
+      "implementer": null,
+      "cycle": 4,
+      "source": "https://www.participate.nyc.gov/processes/Citywidepb2025/f/113/",
+      "checked": "2026-12-28"
+    },
+    {
+      "id": "brooklyn-financial-education-workshops",
+      "borough": "Brooklyn",
+      "title": "Financial Education Workshops",
+      "titleExact": true,
+      "description": "Workshops that teach basic finances including managing your credit, budgeting, and ways to increase income. Learn how to file taxes and avoid scams.",
+      "amountUsd": 235000,
+      "amountConfirmed": true,
+      "amountNote": "Amount as published in the source.",
+      "agency": "NYC Civic Engagement Commission (funder)",
+      "implementer": null,
+      "cycle": 4,
+      "source": "https://www.participate.nyc.gov/processes/Citywidepb2025/f/113/",
+      "checked": "2026-12-28"
+    },
+    {
+      "id": "brooklyn-accessible-health-screenings-for-all",
+      "borough": "Brooklyn",
+      "title": "Accessible Health Screenings for All",
+      "titleExact": true,
+      "description": "A program providing health screenings for all residents, such as blood pressure checks and glucose screenings. Services provided in multiple languages.",
+      "amountUsd": 235000,
+      "amountConfirmed": true,
+      "amountNote": "Amount as published in the source.",
+      "agency": "NYC Civic Engagement Commission (funder)",
+      "implementer": null,
+      "cycle": 4,
+      "source": "https://www.participate.nyc.gov/processes/Citywidepb2025/f/113/",
+      "checked": "2026-12-28"
+    },
+    {
+      "id": "brooklyn-wellness-support-program-for-families-of-special-ne",
       "borough": "Brooklyn",
       "title": "Wellness Support Program for Families of Special Needs Youth",
       "titleExact": true,
-      "description": "A healing-centered program for caregivers of special needs youth, with staff providing wellness and mental health services.",
-      "amountUsd": null,
-      "amountConfirmed": false,
-      "amountNote": "Amount not found in the sources reached.",
-      "agency": "NYC Civic Engagement Commission (funder)",
-      "implementer": null,
-      "cycle": 4,
-      "source": "https://www.nyc.gov/site/civicengagement/news/nyc-cec-winning-projects-082726.page",
-      "checked": "2026-12-27"
-    },
-    {
-      "id": "bk-community-choice-pantry",
-      "borough": "Brooklyn",
-      "title": "Community Choice Food and Supplies Pantry Pop-Up",
-      "titleExact": true,
-      "description": "A pop-up pantry where residents choose their own food and supplies. The CEC noted extra co-design support for this project.",
-      "amountUsd": null,
-      "amountConfirmed": false,
-      "amountNote": "An excerpt showed a $235,000 tier near this project, but which project it belongs to was unclear; left unknown.",
+      "description": "A healing-centered program for caregivers of special needs youth. Staff would provide wellness and mental health services to strengthen resilience.",
+      "amountUsd": 235000,
+      "amountConfirmed": true,
+      "amountNote": "Amount as published in the source.",
       "agency": "NYC Civic Engagement Commission (funder)",
       "implementer": null,
       "cycle": 4,
       "source": "https://www.participate.nyc.gov/processes/Citywidepb2025/f/113/",
-      "checked": "2026-12-27"
+      "checked": "2026-12-28"
     },
     {
-      "id": "mn-youth-housing-after-foster-care",
+      "id": "manhattan-helping-youth-find-housing-after-foster-care",
       "borough": "Manhattan",
-      "title": "Housing help for young people leaving foster care",
-      "titleExact": false,
-      "description": "Helping young people find housing after foster care.",
-      "amountUsd": null,
-      "amountConfirmed": false,
-      "amountNote": "Amount not found in the sources reached.",
+      "title": "Helping Youth Find Housing After Foster Care",
+      "titleExact": true,
+      "description": "A program for young adults aging out of foster care to help them find safe and stable housing. Connecting youth, landlords, and community resources.",
+      "amountUsd": 165000,
+      "amountConfirmed": true,
+      "amountNote": "Amount as published in the source.",
       "agency": "NYC Civic Engagement Commission (funder)",
       "implementer": null,
       "cycle": 4,
-      "source": "https://www.nyc.gov/site/civicengagement/news/nyc-cec-winning-projects-082726.page",
-      "checked": "2026-12-27"
+      "source": "https://www.participate.nyc.gov/processes/Citywidepb2025/f/113/",
+      "checked": "2026-12-28"
     },
     {
-      "id": "qn-healthy-hot-meals",
+      "id": "manhattan-help-searching-for-housing",
+      "borough": "Manhattan",
+      "title": "Help Searching for Housing",
+      "titleExact": true,
+      "description": "A housing resource program with workshops and one-on-one meetings. Housing counselors will help people find and apply for available housing.",
+      "amountUsd": 165000,
+      "amountConfirmed": true,
+      "amountNote": "Amount as published in the source.",
+      "agency": "NYC Civic Engagement Commission (funder)",
+      "implementer": null,
+      "cycle": 4,
+      "source": "https://www.participate.nyc.gov/processes/Citywidepb2025/f/113/",
+      "checked": "2026-12-28"
+    },
+    {
+      "id": "manhattan-life-skills-workshops-for-young-adults",
+      "borough": "Manhattan",
+      "title": "Life Skills Workshops for Young Adults",
+      "titleExact": true,
+      "description": "A highschool to workforce transition program designed for young adults, providing personalized guidance, training, and employment resources.",
+      "amountUsd": 165000,
+      "amountConfirmed": true,
+      "amountNote": "Amount as published in the source.",
+      "agency": "NYC Civic Engagement Commission (funder)",
+      "implementer": null,
+      "cycle": 4,
+      "source": "https://www.participate.nyc.gov/processes/Citywidepb2025/f/113/",
+      "checked": "2026-12-28"
+    },
+    {
+      "id": "manhattan-youth-internship-and-leadership-program-for-civics",
+      "borough": "Manhattan",
+      "title": "Youth Internship and Leadership Program for Civics and Careers",
+      "titleExact": true,
+      "description": "A program with paid internships and mentoring for youth integrating civics education with real-world career exploration and experience.",
+      "amountUsd": 165000,
+      "amountConfirmed": true,
+      "amountNote": "Amount as published in the source.",
+      "agency": "NYC Civic Engagement Commission (funder)",
+      "implementer": null,
+      "cycle": 4,
+      "source": "https://www.participate.nyc.gov/processes/Citywidepb2025/f/113/",
+      "checked": "2026-12-28"
+    },
+    {
+      "id": "queens-healthy-hot-meals-program",
       "borough": "Queens",
       "title": "Healthy Hot Meals Program",
       "titleExact": true,
-      "description": "A partnership with local chefs to serve hot meals to families, seniors and unhoused people.",
-      "amountUsd": null,
-      "amountConfirmed": false,
-      "amountNote": "Excerpts gave conflicting per-idea amounts for Queens; left unknown.",
+      "description": "A partnership with local chefs to prepare and distribute nutritious hot meals to families, seniors, and unhoused individuals on community meal days.",
+      "amountUsd": 195000,
+      "amountConfirmed": true,
+      "amountNote": "Amount as published in the source.",
       "agency": "NYC Civic Engagement Commission (funder)",
       "implementer": null,
       "cycle": 4,
       "source": "https://www.participate.nyc.gov/processes/Citywidepb2025/f/113/",
-      "checked": "2026-12-27"
+      "checked": "2026-12-28"
     },
     {
-      "id": "si-food-recovery-delivery",
-      "borough": "Staten Island",
-      "title": "Staten Island Food Recovery and Delivery Program",
+      "id": "queens-job-training-program-for-immigrants",
+      "borough": "Queens",
+      "title": "Job Training Program for Immigrants",
       "titleExact": true,
-      "description": "Picks up unsold, edible food from vendors and delivers it to high-need facilities.",
-      "amountUsd": 190000,
-      "amountConfirmed": false,
-      "amountNote": "An excerpt of the Winning Ideas page says this idea receives $190,000; not checked against the page.",
+      "description": "Partnerships between community-based organizations and local businesses to offer paid, short-term certifications followed by a job interview.",
+      "amountUsd": 195000,
+      "amountConfirmed": true,
+      "amountNote": "Amount as published in the source.",
       "agency": "NYC Civic Engagement Commission (funder)",
       "implementer": null,
       "cycle": 4,
-      "source": "https://www.nyc.gov/site/civicengagement/news/nyc-cec-winning-projects-082726.page",
-      "checked": "2026-12-27"
+      "source": "https://www.participate.nyc.gov/processes/Citywidepb2025/f/113/",
+      "checked": "2026-12-28"
+    },
+    {
+      "id": "queens-creative-workshops-for-youth",
+      "borough": "Queens",
+      "title": "Creative Workshops for Youth",
+      "titleExact": true,
+      "description": "An after-school and weekend visual arts and music program for students, to help build creative skills, confidence, and positive engagement.",
+      "amountUsd": 195000,
+      "amountConfirmed": true,
+      "amountNote": "Amount as published in the source.",
+      "agency": "NYC Civic Engagement Commission (funder)",
+      "implementer": null,
+      "cycle": 4,
+      "source": "https://www.participate.nyc.gov/processes/Citywidepb2025/f/113/",
+      "checked": "2026-12-28"
+    },
+    {
+      "id": "queens-connecting-tech-savvy-youth-with-seniors",
+      "borough": "Queens",
+      "title": "Connecting Tech-Savvy Youth with Seniors",
+      "titleExact": true,
+      "description": "A program where high schoolers provide one-on-one lessons for older adults on how to use smartphones, take video calls, and access online services.",
+      "amountUsd": 195000,
+      "amountConfirmed": true,
+      "amountNote": "Amount as published in the source.",
+      "agency": "NYC Civic Engagement Commission (funder)",
+      "implementer": null,
+      "cycle": 4,
+      "source": "https://www.participate.nyc.gov/processes/Citywidepb2025/f/113/",
+      "checked": "2026-12-28"
+    },
+    {
+      "id": "queens-helping-older-adults-with-lease-renewals",
+      "borough": "Queens",
+      "title": "Helping Older Adults with Lease Renewals",
+      "titleExact": true,
+      "description": "Lease renewal events with social service workers to assist older adults in renewing their leases. Multilingual assistance will be provided.",
+      "amountUsd": 195000,
+      "amountConfirmed": true,
+      "amountNote": "Amount as published in the source.",
+      "agency": "NYC Civic Engagement Commission (funder)",
+      "implementer": null,
+      "cycle": 4,
+      "source": "https://www.participate.nyc.gov/processes/Citywidepb2025/f/113/",
+      "checked": "2026-12-28"
+    },
+    {
+      "id": "staten-island-staten-island-food-recovery-and-delivery-progr",
+      "borough": "Staten Island",
+      "title": "Staten Island Food Recovery and Delivery Program",
+      "titleExact": true,
+      "description": "This program would work with existing pantries to pick up unsold, edible food from vendors and deliver it to high-need facilities.",
+      "amountUsd": 190000,
+      "amountConfirmed": true,
+      "amountNote": "Amount as published in the source.",
+      "agency": "NYC Civic Engagement Commission (funder)",
+      "implementer": null,
+      "cycle": 4,
+      "source": "https://www.participate.nyc.gov/processes/Citywidepb2025/f/113/",
+      "checked": "2026-12-28"
     }
   ],
-  "notLoaded": 11,
-  "notLoadedNote": "The CEC announced 20 winners; 9 are listed above. The other 11 (including the rest of Brooklyn, Manhattan, Queens and Staten Island) could not be identified from the sources reached."
+  "notLoaded": 0,
+  "notLoadedNote": "All 20 winning projects are listed."
 }

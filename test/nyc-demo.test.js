@@ -32,8 +32,20 @@ test('the data file carries the demo disclaimer and a public source for every pr
   }
 });
 
+test('cycle 4: all 20 official winners, official titles, amounts that add up to the $4M', () => {
+  assert.equal(DATA.mandates.length, 20);
+  assert.equal(DATA.notLoaded, 0);
+  assert.ok(DATA.mandates.every((m) => m.titleExact && m.amountConfirmed && m.implementer === null));
+  assert.equal(DATA.mandates.reduce((a, m) => a + m.amountUsd, 0), DATA.program.totalBudgetUsd);
+  const per = (b) => DATA.mandates.filter((m) => m.borough === b).length;
+  assert.deepEqual(['Bronx', 'Brooklyn', 'Manhattan', 'Queens', 'Staten Island'].map(per), [5, 5, 4, 5, 1]);
+  assert.equal(Object.values(DATA.program.votersByBorough).reduce((a, n) => a + n, 0), DATA.program.voters);
+});
+
 test('the tracker page and its data avoid over-claiming words', () => {
-  const text = [fs.readFileSync(path.join(ROOT, 'app', 'nyc-demo.html'), 'utf8'), fs.readFileSync(path.join(ROOT, 'app', 'src', 'nyc-demo.js'), 'utf8'), JSON.stringify(DATA), fs.readFileSync(path.join(ROOT, 'docs', 'nyc-peoples-money-demo.md'), 'utf8')].join('\n');
+  // Official titles and descriptions are quoted verbatim from the CEC (one says "certifications"); only our own words are checked.
+  const ours = { ...DATA, mandates: DATA.mandates.map(({ title, description, ...m }) => m) };
+  const text = [fs.readFileSync(path.join(ROOT, 'app', 'nyc-demo.html'), 'utf8'), fs.readFileSync(path.join(ROOT, 'app', 'src', 'nyc-demo.js'), 'utf8'), JSON.stringify(ours), fs.readFileSync(path.join(ROOT, 'docs', 'nyc-peoples-money-demo.md'), 'utf8')].join('\n');
   for (const w of [/guarantee/i, /tamper-proof/i, /legally binding/i, /certif/i]) assert.doesNotMatch(text, w);
   const html = fs.readFileSync(path.join(ROOT, 'app', 'nyc-demo.html'), 'utf8');
   assert.doesNotMatch(html, /<script[^>]+src="https?:/, 'no third-party scripts');
