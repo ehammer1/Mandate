@@ -35,6 +35,7 @@ export function normalize(data) {
       ...m,
       deadline: m.deadline || d.deadline || null,
       deadlineNote: m.deadlineNote || d.deadlineNote || '',
+      deadlineOfficial: m.deadline ? Boolean(m.deadlineOfficial || /official source/i.test(m.deadlineNote || '')) : Boolean(d.deadlineOfficial),
       milestones: m.milestones || d.milestones || [],
       criteria: m.criteria || d.criteria || [],
       verifiers: m.verifiers || d.verifiers || { threshold: 1, of: 1, panel: ['Verifier (demo)'] },

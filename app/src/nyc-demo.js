@@ -20,8 +20,8 @@ function header() {
   const tiles = [
     [usd(p.totalBudgetUsd), 'of the City budget decided by residents'],
     [`${p.winningProjects}`, 'winning projects announced'],
-    [`${listed} of ${p.winningProjects}`, 'shown here (the rest are not yet loaded)'],
-    [`${p.voters.toLocaleString('en-US')}+`, 'New Yorkers voted'],
+    listed >= p.winningProjects ? [`All ${listed}`, 'shown here, with official titles and amounts'] : [`${listed} of ${p.winningProjects}`, 'shown here (the rest are not yet loaded)'],
+    [`${p.voters.toLocaleString('en-US')}${p.votersExact ? '' : '+'}`, 'New Yorkers voted'],
   ];
   $('tiles').innerHTML = tiles.map(([n, l]) => `<div class="tile"><div class="n">${esc(n)}</div><div class="l">${esc(l)}</div></div>`).join('');
   $('cycle').textContent = `Cycle ${p.cycle} · winners announced ${longDate(p.winnersAnnounced)} · data checked ${longDate(p.checked)}`;
@@ -68,7 +68,7 @@ function card(m) {
     <p>${esc(m.description || '')}</p>
     <dl class="facts">
       <div><dt>Amount</dt><dd>${esc(usd(m.amountUsd))}${m.amountUsd != null && !m.amountConfirmed ? ' <span class="meta">(unconfirmed)</span>' : ''}</dd></div>
-      <div><dt>Deadline</dt><dd>${esc(longDate(m.deadline))} <span class="meta">(illustrative)</span></dd></div>
+      <div><dt>Deadline</dt><dd>${esc(longDate(m.deadline))} <span class="meta">(${m.deadlineOfficial ? 'end of implementation period' : 'illustrative'})</span></dd></div>
       <div><dt>Checks</dt><dd>${v.threshold} of ${v.of} verifiers</dd></div>
     </dl>
     <details data-id="${esc(m.id)}"${open.has(m.id) ? ' open' : ''}>

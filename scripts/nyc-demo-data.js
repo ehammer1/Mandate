@@ -6,9 +6,9 @@
  *   node scripts/nyc-demo-data.js winners.csv [--checked 2027-01-15] [--cycle 4]
  *
  * winners.csv has a header row with these columns (any order; amount_usd, agency, implementer
- * and deadline may be empty, meaning not published):
+ * and deadline may be empty, meaning not published; amount_note is optional):
  *
- *   borough,title,description,amount_usd,agency,implementer,deadline,source
+ *   borough,title,description,amount_usd,amount_note,agency,implementer,deadline,source
  *
  * Copy each value as the official source gives it. Imported amounts are marked confirmed;
  * statuses are never imported: every project starts "Not started (demo)". Then rebuild the
@@ -67,7 +67,7 @@ function fromCsv(text, data, { checked, cycle } = {}) {
       description: v.description || '',
       amountUsd: amount,
       amountConfirmed: amount !== null,
-      amountNote: amount === null ? 'Amount not published in the source.' : '',
+      amountNote: v.amount_note || (amount === null ? 'Amount not published in the source.' : 'Amount as published in the source.'),
       agency: v.agency || data.mandates[0]?.agency || 'NYC Civic Engagement Commission (funder)',
       implementer: v.implementer || null,
       ...(v.deadline ? { deadline: v.deadline, deadlineNote: 'From the official source.' } : {}),
