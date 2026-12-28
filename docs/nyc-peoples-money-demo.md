@@ -10,7 +10,7 @@ N-of-M verifier panel.
 > Engagement Commission. Project data from public sources as of 28 Dec 2026; statuses are
 > illustrative until the responsible agencies submit evidence.
 
-- Page: `app/nyc-demo.html` (on the site: `https://promissa.org/nyc-demo.html` once deployed).
+- Page: `app/nyc-demo.html` (on the site: `https://ehammer1.github.io/Mandate/nyc-demo.html` once deployed).
   Mobile-first, keyboard and screen-reader friendly, no cookies, no tracking or third-party
   scripts, no network requests: the data is bundled at build time. Marked `noindex`.
 - Data: `communities/nyc-peoples-money-demo.json` (`"kind": "mandate-tracker-demo"`).
@@ -113,5 +113,5 @@ It has been run only on a local chain in `test/nyc-demo.test.js`, not on Base Se
 > independent reviewers check it, and residents can follow progress and flag problems from their
 > phone. We built an independent demo with this cycle's winners
 > (clearly marked as unofficial, with every status shown as "not started") at
-> promissa.org/nyc-demo.html, and would welcome 20 minutes to hear whether a free pilot on the
+> ehammer1.github.io/Mandate/nyc-demo.html, and would welcome 20 minutes to hear whether a free pilot on the
 > next cycle would help the Commission report results back to voters.
