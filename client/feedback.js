@@ -8,6 +8,7 @@
 
 const { ethers } = require('ethers');
 const { generateProof } = require('@semaphore-protocol/proof');
+const { poseidon2 } = require('poseidon-lite');
 const { groupAtSnapshot, artifactsAt, envArtifacts, REGISTRY_ABI } = require('./ballot');
 
 const SEMAPHORE_ABI = ['function getMerkleTreeRoot(uint256) view returns (uint256)'];
@@ -35,8 +36,30 @@ async function prove({ provider, feedback, identity, tier, scope, message, artif
 
 const hashText = (text) => BigInt(ethers.keccak256(ethers.toUtf8Bytes(text))) >> 8n;
 
+/**
+ * A comment uses one of the member's numbered slots for the topic today (the contract allows
+ * commentsPerDay() of them). The first slot whose nullifier isn't used yet is taken; the nullifier
+ * is computed here, as Semaphore does, so nothing about the member is revealed by looking.
+ * Older contracts (one comment per text, no daily limit) are still supported.
+ */
+async function commentSlot(o) {
+  const f = o.feedback;
+  const perDay = await f.commentsPerDay().catch(() => null);
+  if (perDay === null) return { scope: await f['commentScope(bytes32,string)'](o.topic, o.ref) };
+  const now = BigInt((await o.provider.getBlock('latest')).timestamp);
+  const day = now / 86400n;
+  for (let i = 0n; i < BigInt(perDay); i++) {
+    const scope = await f['commentScope(bytes32,uint256,uint256)'](o.topic, day, i);
+    // As Semaphore's circuit: nullifier = Poseidon(hash(scope), secret), hash = keccak256 >> 8.
+    const hashed = BigInt(ethers.keccak256(ethers.toBeHex(scope, 32))) >> 8n;
+    if (!(await f.nullifierUsed(poseidon2([hashed, o.identity.secretScalar])))) return { scope, slot: Number(i), perDay: Number(perDay) };
+  }
+  throw new Error(`you have posted ${perDay} comments on this today, the most allowed; you can comment again tomorrow`);
+}
+
 async function commentProof(o) {
-  return prove({ ...o, scope: await o.feedback.commentScope(o.topic, o.ref), message: hashText(o.ref) });
+  const { scope } = await commentSlot(o);
+  return prove({ ...o, scope, message: hashText(o.ref) });
 }
 async function ratingProof(o) {
   return prove({ ...o, scope: await o.feedback.rateScope(o.topic), message: BigInt(o.score), onListOf: o.topic });
@@ -79,4 +102,4 @@ function bridgeScore(m) {
   };
 }
 
-module.exports = { commentProof, ratingProof, markProof, signatureProof, topicOf, myTier, hashText, bridgeScore, prove };
+module.exports = { commentProof, commentSlot, ratingProof, markProof, signatureProof, topicOf, myTier, hashText, bridgeScore, prove };

@@ -301,6 +301,7 @@ Assemblies, review panels and, where the council turns it on, the checkers for e
 ## Is it real? Checking posts, files and videos
 
 - **A real resident posted it.** Proposals, comments and issues carry an anonymous proof that the poster is on the voter list, without saying who.
+- **No one can flood a discussion.** Each member can post a few anonymous comments a day on each topic (5 unless the community's charter sets a `COMMENTS_PER_DAY` rule), and one mark per comment. The limit is enforced by the contract, and a member's comments still can't be linked to each other: each uses its own one-time slot of the day.
 - **This candidate said it.** Candidate positions, statements and video links come from the candidate's own account.
 - **The file is unchanged.** Every photo, poster, document and audio file has a fingerprint on the public record. Check it is unchanged compares every stored copy with it.
 - **The recording is real and unedited.** A Testimonia seal, made when it was recorded, proves when, on which device, and that nothing was cut or altered. Tap "check it" next to the seal: Testimonia's own checker opens, and you add the file there (nothing is uploaded). A seal shows a recording is real, not that what it says is true.

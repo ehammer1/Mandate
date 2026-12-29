@@ -54,6 +54,12 @@ interface IFeedbackCharter {
  */
 contract Feedback {
     uint256 public constant MAX_REF = 128;
+    /// @notice Anonymous comments per member, per topic, per day (UTC), unless the charter sets
+    /// COMMENTS_PER_DAY (1 to MAX_COMMENTS_PER_DAY). Each comment uses one numbered slot of the
+    /// day; a slot's proof can be used once, so a member can't flood a topic, and two comments by
+    /// the same member can't be linked (each slot has its own scope, so its own nullifier).
+    uint256 public constant DEFAULT_COMMENTS_PER_DAY = 5;
+    uint256 public constant MAX_COMMENTS_PER_DAY = 50;
     uint8 private constant ADVISORY = 0;
 
     struct Petition {
@@ -127,7 +133,13 @@ contract Feedback {
 
     function comment(bytes32 topic, uint8 tier, string calldata ref, ISemaphore.SemaphoreProof calldata proof) external {
         if (bytes(ref).length == 0 || bytes(ref).length > MAX_REF) revert BadRef();
-        _prove(tier, commentScope(topic, ref), hashText(ref), proof);
+        // The proof's scope must be one of today's (or, just after midnight, yesterday's) slots.
+        uint256 day = block.timestamp / 1 days;
+        uint256 n = commentsPerDay();
+        bool slotOk;
+        for (uint256 i = 0; i < n && !slotOk; i++) slotOk = proof.scope == commentScope(topic, day, i) || (day > 0 && proof.scope == commentScope(topic, day - 1, i));
+        if (!slotOk) revert WrongScope();
+        _prove(tier, proof.scope, hashText(ref), proof);
         _comments[topic].push(Comment(ref, tier, uint64(block.timestamp)));
         emit Commented(topic, tier, ref, proof.nullifier);
     }
@@ -259,8 +271,19 @@ contract Feedback {
 
     // ------------------------------------------------------------------ scopes
 
-    function commentScope(bytes32 topic, string calldata ref) public view returns (uint256) {
-        return uint256(keccak256(abi.encode(block.chainid, address(this), "comment", topic, ref))) >> 8;
+    /// @notice The scope of comment slot `slot` on `topic` on `day` (days since 1 Jan 1970, UTC).
+    function commentScope(bytes32 topic, uint256 day, uint256 slot) public view returns (uint256) {
+        return uint256(keccak256(abi.encode(block.chainid, address(this), "comment", topic, day, slot))) >> 8;
+    }
+
+    /// @notice How many anonymous comments each member may post per topic per day.
+    function commentsPerDay() public view returns (uint256) {
+        try charter.rule(keccak256("COMMENTS_PER_DAY")) returns (uint256 v) {
+            if (v == 0) return DEFAULT_COMMENTS_PER_DAY;
+            return v > MAX_COMMENTS_PER_DAY ? MAX_COMMENTS_PER_DAY : v;
+        } catch {
+            return DEFAULT_COMMENTS_PER_DAY; // the charter has no such rule
+        }
     }
 
     function rateScope(bytes32 topic) public view returns (uint256) {

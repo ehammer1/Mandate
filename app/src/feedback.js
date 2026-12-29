@@ -20,6 +20,9 @@ import { LANG } from './i18n.js';
 const FEEDBACK_ABI = [
   'function identity() view returns (address)',
   'function commentScope(bytes32, string) view returns (uint256)',
+  'function commentScope(bytes32, uint256, uint256) view returns (uint256)',
+  'function commentsPerDay() view returns (uint256)',
+  'function nullifierUsed(uint256) view returns (bool)',
   'function rateScope(bytes32) view returns (uint256)',
   'function petitionScope(uint256) view returns (uint256)',
   'function markScope(bytes32, uint256) view returns (uint256)',
@@ -91,9 +94,11 @@ export function wireFeedback(ctx) {
     if (!box || !f) return;
     const topic = topicOf(kind, id);
     const n = Number(await f.commentCount(topic));
+    const perDay = await f.commentsPerDay().catch(() => null); // older contracts: no daily limit
     box.innerHTML = `<details class="thread"><summary>Comments (${n})</summary><div class="stack"><div class="comments">Loading…</div>
       <label for="c-${kind}-${id}">Add a comment (anonymous: others see only whether you are a member or ID-checked)</label>
-      <textarea id="c-${kind}-${id}" rows="2" maxlength="1500"></textarea>
+      <textarea id="c-${kind}-${id}" rows="2" maxlength="1500"></textarea>${perDay ? `
+      <p class="note">Up to ${perDay} comments a day each, so no one can flood the discussion.</p>` : ''}
       <details class="attach-wrap"><summary>📎 Add a photo or document</summary><div data-attach></div></details>
       <button data-post>Post</button><p class="status" role="status"></p></div></details>`;
     const det = box.querySelector('details');

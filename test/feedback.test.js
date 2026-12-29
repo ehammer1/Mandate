@@ -84,12 +84,43 @@ test('comments and ratings: anonymous but verified, ratings once per person', as
   const [first] = await c.feedback.comments(topic, 0, 10);
   assert.deepEqual([first.ref, Number(first.tier), await c.feedback.commentCount(topic)], [ref, 2, 1n]);
   assert.equal(await errName(c.feedback.comment.staticCall(topic, 2, ref, proof)), 'NullifierUsed');
-  assert.equal(await errName(c.feedback.comment.staticCall(topic, 2, 'nb:0x' + 'b'.repeat(64), proof)), 'WrongScope'); // can't reuse for other text
+  assert.equal(await errName(c.feedback.comment.staticCall(topic, 2, 'nb:0x' + 'b'.repeat(64), proof)), 'WrongMessage'); // can't reuse for other text
   await assert.rejects(commentProof({ provider, feedback: c.feedback, identity: outsider, tier: 0, topic, ref }), /not on this voter list/);
 
   for (const [i, score] of [[0, 4], [1, 2]]) await send(c.feedback.rate(topic, 2, score, await ratingProof({ provider, feedback: c.feedback, identity: residents[i], tier: 2, topic, score })));
   assert.equal(await errName(c.feedback.rate.staticCall(topic, 2, 5, await ratingProof({ provider, feedback: c.feedback, identity: residents[0], tier: 2, topic, score: 5 }))), 'NullifierUsed');
   assert.deepEqual([await c.feedback.ratingSum(topic), await c.feedback.ratingCount(topic)], [6n, 2n]);
+});
+
+test('comments: a few per member per topic per day, each unlinkable to the others', async () => {
+  const tier = 2;
+  const topic = topicOf('mandate', 55);
+  const me = residents[1];
+  const perDay = Number(await c.feedback.commentsPerDay());
+  assert.equal(perDay, 5, 'the default when the charter has no COMMENTS_PER_DAY rule');
+  const nullifiers = new Set();
+  for (let i = 0; i < perDay; i++) {
+    const ref = `nb:0x${String(i).repeat(64).slice(0, 64)}`;
+    const proof = await commentProof({ provider, feedback: c.feedback, identity: me, tier, topic, ref });
+    nullifiers.add(proof.nullifier.toString());
+    await send(c.feedback.comment(topic, tier, ref, proof));
+  }
+  assert.equal(nullifiers.size, perDay, 'each comment has its own nullifier: nothing links them');
+  assert.equal(await c.feedback.commentCount(topic), BigInt(perDay));
+  // One more today: the app says so before making a proof.
+  await assert.rejects(commentProof({ provider, feedback: c.feedback, identity: me, tier, topic, ref: 'nb:0x' + 'f'.repeat(64) }), /posted 5 comments on this today/);
+  // A proof for a scope that isn't one of today's slots is refused by the contract.
+  const day = BigInt((await provider.getBlock('latest')).timestamp) / 86400n;
+  const bad = await prove({ provider, feedback: c.feedback, identity: me, tier, scope: await c.feedback['commentScope(bytes32,uint256,uint256)'](topic, day + 3n, 0), message: BigInt(ethers.keccak256(ethers.toUtf8Bytes('nb:0x' + 'e'.repeat(64)))) >> 8n });
+  assert.equal(await errName(c.feedback.comment.staticCall(topic, tier, 'nb:0x' + 'e'.repeat(64), bad)), 'WrongScope');
+  assert.equal(await errName(c.feedback.comment.staticCall(topic, tier, 'nb:0x' + 'e'.repeat(64), { ...bad, scope: await c.feedback['commentScope(bytes32,uint256,uint256)'](topic, day, perDay) })), 'WrongScope', 'slot numbers stop at the daily limit');
+  // Other members, and other topics, are not affected.
+  await send(c.feedback.comment(topic, tier, 'nb:0x' + 'c'.repeat(64), await commentProof({ provider, feedback: c.feedback, identity: residents[2], tier, topic, ref: 'nb:0x' + 'c'.repeat(64) })));
+  // The next day, new slots.
+  await provider.send('evm_increaseTime', [86400]);
+  await provider.send('evm_mine', []);
+  await send(c.feedback.comment(topic, tier, 'nb:0x' + 'd'.repeat(64), await commentProof({ provider, feedback: c.feedback, identity: me, tier, topic, ref: 'nb:0x' + 'd'.repeat(64) })));
+  assert.equal(await c.feedback.commentCount(topic), BigInt(perDay + 2));
 });
 
 test('ratings and marks use the member list recorded when the topic opens', async () => {

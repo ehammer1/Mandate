@@ -2662,4 +2662,6 @@ export default {
   "It does NOT match the release recorded on GitHub.": "NO coincide con la versión registrada en GitHub.",
   "GitHub couldn’t be reached, so only the files were checked against this copy’s own record.": "No se pudo contactar con GitHub, así que solo se comprobaron los archivos con el registro propio de esta copia.",
   "Skip to main content": "Saltar al contenido principal",
+  "Up to {0} comments a day each, so no one can flood the discussion.": "Hasta {0} comentarios al día por persona, para que nadie inunde la conversación.",
+  "you have posted {0} comments on this today, the most allowed; you can comment again tomorrow": "ya publicó {0} comentarios sobre esto hoy, el máximo permitido; puede volver a comentar mañana",
 };
