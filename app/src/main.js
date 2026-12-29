@@ -120,10 +120,26 @@ const state = { config: null, provider: null, vote: null, registry: null, identi
 // The move to promissa.org (Nov 2026): keys saved for the old address stay there. Shown for a few weeks.
 if (typeof document !== 'undefined' && document.getElementById('moved-note') && location.hostname === 'promissa.org' && Date.now() < Date.UTC(2027, 0, 15)) document.getElementById('moved-note').hidden = false;
 
+let shownOnce = false;
 function show(id) {
   for (const s of document.querySelectorAll('[data-screen]')) s.hidden = s.id !== id;
   window.scrollTo(0, 0);
+  // Moving to another screen: screen readers announce its heading, and keyboard and switch users
+  // continue from the top of it (not from the menu button they pressed). Not on first opening.
+  const h = document.querySelector(`#${id} > h1`);
+  if (shownOnce && h) {
+    h.tabIndex = -1;
+    h.focus({ preventScroll: true });
+  }
+  shownOnce = true;
 }
+// "Skip to main content" (index.html): without changing the address, which the app uses itself.
+document.querySelector?.('.skip-link')?.addEventListener('click', (e) => {
+  e.preventDefault();
+  document.getElementById('main')?.focus();
+});
+/** Smooth scrolling, unless the person asked their device for reduced motion. */
+const scrollMotion = () => (globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth');
 function status(el, text, kind = '') {
   el.textContent = text;
   el.className = `status ${kind}`;
@@ -1008,7 +1024,7 @@ async function goTo(key) {
   else if (target[0]) return void window.open(withOrg(`dashboard.html#h-${kind === 'motion' ? 'bodies' : kind}`), '_blank');
   for (let i = 0; i < 40 && target[1]; i++) {
     const el = $(target[1]);
-    if (el && !el.closest('[hidden]')) return el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (el && !el.closest('[hidden]')) return el.scrollIntoView({ behavior: scrollMotion(), block: 'start' });
     await new Promise((r) => setTimeout(r, 250));
   }
 }

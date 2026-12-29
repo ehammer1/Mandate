@@ -86,5 +86,5 @@ const NEXT = [
   wireCopy(document);
   startTicker(provider);
 })().catch((e) => {
-  $('proposal').innerHTML = `<div class="card"><p class="error">${esc(e.shortMessage || e.message)}</p><p><a href="dashboard.html#h-council">See all council changes</a></p></div>`;
+  $('proposal').innerHTML = `<div class="card"><h1 style="font-size:1.4rem">Council change</h1><p class="error">${esc(e.shortMessage || e.message)}</p><p><a href="dashboard.html#h-council">See all council changes</a></p></div>`;
 });

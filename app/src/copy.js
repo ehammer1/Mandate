@@ -124,7 +124,7 @@ export function wireShare(root = document) {
 export function jumpTo(el) {
   if (!el) return false;
   for (let d = el.closest('details'); d; d = d.parentElement?.closest('details')) d.open = true;
-  el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  el.scrollIntoView({ behavior: globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
   el.classList.remove('flash');
   void el.offsetWidth;
   el.classList.add('flash');

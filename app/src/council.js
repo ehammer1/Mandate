@@ -303,7 +303,7 @@ export function wireCouncil(ctx, { addressKey = 'councilAddress', prefix = 'coun
           if (await fn()) {
             await render();
             // Back to the top of the list: the next change that needs you is there.
-            if (label === 'Approve' || label === 'Run it now') $('council-list').scrollIntoView({ behavior: 'smooth', block: 'start' });
+            if (label === 'Approve' || label === 'Run it now') $('council-list').scrollIntoView({ behavior: globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
           } else b.disabled = false;
         };
         row.append(b);
