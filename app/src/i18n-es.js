@@ -2654,4 +2654,12 @@ export default {
   "Say what the agent may do for this mandate.": "Indique qué puede hacer el agente para este mandato.",
   "The link to the agent’s records must be a web address (https://…).": "El enlace a los registros del agente debe ser una dirección web (https://…).",
   "The link to the agent’s records must start with https://": "El enlace a los registros del agente debe empezar con https://",
+  "Is this copy of Promissa the published one?": "¿Esta copia de Promissa es la publicada?",
+  "Promissa can be hosted anywhere. This checks, on your device, that every file of the copy you are using matches the published release, and that the release matches the record kept on GitHub.": "Promissa puede alojarse en cualquier lugar. Esto comprueba, en su dispositivo, que cada archivo de la copia que usa coincide con la versión publicada, y que esa versión coincide con el registro guardado en GitHub.",
+  "Check this copy": "Comprobar esta copia",
+  "This copy has no release record (release.json), so it can’t be checked. A copy for testing or one being built may not have one.": "Esta copia no tiene registro de versión (release.json), así que no se puede comprobar. Una copia de prueba o en construcción puede no tenerlo.",
+  "It matches the release recorded on GitHub.": "Coincide con la versión registrada en GitHub.",
+  "It does NOT match the release recorded on GitHub.": "NO coincide con la versión registrada en GitHub.",
+  "GitHub couldn’t be reached, so only the files were checked against this copy’s own record.": "No se pudo contactar con GitHub, así que solo se comprobaron los archivos con el registro propio de esta copia.",
+  "Skip to main content": "Saltar al contenido principal",
 };

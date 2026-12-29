@@ -10,6 +10,7 @@ import { startI18n, langSwitchHtml, wireLangSwitch } from './i18n.js';
 import { startCounter } from './analytics.js';
 import { loadConfig, keepOrgInLinks, withOrg } from './community.js';
 import { ethers } from 'ethers';
+import { renderCopyCheck } from './copycheck.js';
 import QRCode from 'qrcode';
 import { readDoc, isNoticeRef } from './notices.js';
 import { locate } from './onbase.js';
@@ -227,6 +228,7 @@ async function render(cfg, provider, ref) {
   wireLangSwitch(document);
   keepOrgInLinks(document);
   wireCopy(document);
+  renderCopyCheck(document.getElementById('copy-check'), esc);
   const cfg = await loadConfig();
   startCounter(cfg);
   const provider = new ethers.JsonRpcProvider(cfg.rpcUrl, undefined, { staticNetwork: true });

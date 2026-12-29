@@ -8,3 +8,4 @@ __pycache__/
 app/dist/
 app/config.json
 .demo-candidates.json
+app/release.json

@@ -9,11 +9,11 @@ name: Voter app (GitHub Pages)
 on:
   push:
     branches: [main]
-    paths: ['app/**', 'client/**', 'contracts/**', 'scripts/build-app.js', 'package.json', 'package-lock.json', '.github/workflows/pages.yml']
+    paths: ['app/**', 'client/**', 'contracts/**', 'scripts/build-app.js', 'scripts/release-manifest.js', 'package.json', 'package-lock.json', '.github/workflows/pages.yml']
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write # only to record each release's fingerprints on the "releases" branch
   pages: write
   id-token: write
 
@@ -46,6 +46,20 @@ jobs:
           grep -o 'dist/[a-z]*\.js?v=[0-9a-f]*' app/index.html app/dashboard.html
       - name: Drop sources and source maps from the published site
         run: rm -rf app/src && find app/dist -name "*.map" -delete
+      - name: Fingerprint every published file (release.json), so any copy can be checked
+        run: node scripts/release-manifest.js app "$GITHUB_SHA"
+      - name: Keep the fingerprints on the "releases" branch, a record the website's host can't change
+        run: |
+          set -e
+          mkdir -p "$RUNNER_TEMP/rel" && cd "$RUNNER_TEMP/rel"
+          git init -q && git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
+          git fetch -q --depth 1 origin releases && git checkout -q FETCH_HEAD || git checkout -q --orphan releases
+          mkdir -p history
+          cp "$GITHUB_WORKSPACE/app/release.json" release.json
+          cp release.json "history/${GITHUB_SHA::12}.json"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A && git commit -q -m "Release ${GITHUB_SHA::12}: $(node -p "require('./release.json').root")" && git push -q origin HEAD:releases
       - uses: actions/upload-pages-artifact@v3
         with:
           path: app
