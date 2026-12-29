@@ -39,16 +39,32 @@ jobs:
           for f in contracts/*.sol; do
             n=$(basename "$f" .sol)
             slither "$f" \
-              --solc-remaps "@openzeppelin/=node_modules/@openzeppelin/ @semaphore-protocol/=node_modules/@semaphore-protocol/" \
+              --solc-remaps "@openzeppelin/=node_modules/@openzeppelin/ @semaphore-protocol/=node_modules/@semaphore-protocol/ poseidon-solidity/=node_modules/poseidon-solidity/" \
               --solc-args "--optimize --optimize-runs 200 --evm-version paris" \
               --filter-paths "node_modules" \
               --exclude-informational --exclude-optimization \
               --sarif "slither/$n.sarif" --fail-none || echo "::warning::Slither could not analyse $n"
           done
-          ls slither
+          # Code scanning takes one run per upload: combine the contracts' findings into one run.
+          python3 - <<'PY'
+          import glob, json
+          runs = [json.load(open(f))['runs'][0] for f in sorted(glob.glob('slither/*.sarif'))]
+          out = json.load(open(sorted(glob.glob('slither/*.sarif'))[0]))
+          seen, results, rules = set(), [], {}
+          for r in runs:
+              for rule in r['tool']['driver'].get('rules', []): rules[rule['id']] = rule
+              for x in r.get('results', []):
+                  key = json.dumps([x.get('ruleId'), x.get('partialFingerprints'), x['message']['text']], sort_keys=True)
+                  if key not in seen: seen.add(key); results.append(x)
+          out['runs'] = [runs[0]]
+          out['runs'][0]['tool']['driver']['rules'] = list(rules.values())
+          out['runs'][0]['results'] = results
+          json.dump(out, open('slither.sarif', 'w'))
+          print(len(results), 'findings from', len(runs), 'contracts')
+          PY
       - uses: github/codeql-action/upload-sarif@v3
         with:
-          sarif_file: slither
+          sarif_file: slither.sarif
           category: slither
 
   zap:
