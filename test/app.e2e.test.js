@@ -2219,7 +2219,8 @@ test('another community on the same app: its own contracts, its name in the head
   await p2.waitForSelector('#community-name:not([hidden]) >> text=Ward 3 Residents', { timeout: 60_000 });
   await p2.waitForSelector('#polls >> text=No polls yet', { timeout: 60_000 }); // its own, empty voting contract
   const href = await p2.evaluate(() => { const a = [...document.querySelectorAll('footer a')].find((x) => /App/.test(x.textContent)); a.click(); return location.href; });
-  await p2.waitForURL(/\?org=ward-3/, { timeout: 30_000 });
+  await p2.waitForURL((u) => !u.pathname.endsWith('dashboard.html') && u.searchParams.get('org') === 'ward-3', { timeout: 30_000 }); // the app itself, not the dashboard (which has ?org= too)
+  await p2.waitForLoadState('load');
   assert.ok(href);
   assert.match(p2.url(), /org=ward-3/);
   await p2.goto(`${appUrl}?org=nowhere`);
