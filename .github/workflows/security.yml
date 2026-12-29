@@ -1,0 +1,83 @@
+# Security checks beyond the tests, every week and on demand:
+#  - Slither: static analysis of the contracts, for known kinds of Solidity bugs. Findings go to
+#    the repository's Security tab (Code scanning), next to CodeQL's.
+#  - OWASP ZAP baseline: a passive scan of the live site and services (it reads their pages and
+#    responses and reports weaknesses such as missing security headers; it does not attack them).
+#    Each target's report is kept as a downloadable file on the run.
+#  - The dependency check, weekly too, since new advisories appear without any change here.
+name: Security checks
+
+on:
+  schedule:
+    - cron: '17 3 * * 1' # Mondays, 03:17 UTC
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['contracts/**', '.github/workflows/security.yml']
+
+permissions:
+  contents: read
+  security-events: write # Slither's findings in the Security tab
+
+jobs:
+  slither:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci --ignore-scripts --force
+      - run: pip install slither-analyzer solc-select && solc-select install 0.8.24 && solc-select use 0.8.24
+      - name: Slither on each contract
+        run: |
+          mkdir -p slither
+          for f in contracts/*.sol; do
+            n=$(basename "$f" .sol)
+            slither "$f" \
+              --solc-remaps "@openzeppelin/=node_modules/@openzeppelin/ @semaphore-protocol/=node_modules/@semaphore-protocol/" \
+              --solc-args "--optimize --optimize-runs 200 --evm-version paris" \
+              --filter-paths "node_modules" \
+              --exclude-informational --exclude-optimization \
+              --sarif "slither/$n.sarif" --fail-none || echo "::warning::Slither could not analyse $n"
+          done
+          ls slither
+      - uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: slither
+          category: slither
+
+  zap:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target:
+          - https://promissa.org/
+          - https://mandate-identity.onrender.com/health
+          - https://mandate-relayer.onrender.com/health
+    steps:
+      - name: Name the report
+        id: name
+        run: echo "n=$(echo '${{ matrix.target }}' | sed -E 's#https?://##; s#[^a-zA-Z0-9]+#-#g; s#-$##')" >> "$GITHUB_OUTPUT"
+      - uses: zaproxy/action-baseline@v0.14.0
+        with:
+          target: ${{ matrix.target }}
+          allow_issue_writing: false
+          fail_action: false
+          artifact_name: zap-${{ steps.name.outputs.n }}
+
+  dependencies:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts --force
+      - run: node scripts/audit-deps.js

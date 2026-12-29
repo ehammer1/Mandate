@@ -1,0 +1,39 @@
+# Runs the full test suite and the dependency check on every change to main and every pull request.
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      # --force: ganache (a test-only dependency) bundles a macOS-only package that otherwise
+      # fails npm's platform check on Linux; --ignore-scripts runs nothing from it.
+      - run: npm ci --ignore-scripts --force
+      - run: pip install -r requirements.txt
+      - name: Browser for the app's tests
+        run: npm install --no-save --ignore-scripts playwright@1.63.0 && npx playwright install --with-deps chromium
+      - name: Known vulnerabilities in the libraries the live app uses
+        run: node scripts/audit-deps.js
+      - name: Full test suite
+        run: npm test

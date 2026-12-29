@@ -1,0 +1,19 @@
+{
+  "about": "Known high or critical advisories in libraries the live app and services use, accepted for now with a reason. scripts/audit-deps.js fails on any other. Review each by its date; remove it once a fixed version can be used.",
+  "accepted": [
+    {
+      "advisory": "GHSA-mrhx-c7xc-m3w5",
+      "package": "zod",
+      "where": "@reown/appkit-wallet (WalletConnect's wallet window), which pins zod 3.22.4 exactly",
+      "reason": "The fix is zod 4, a breaking change inside WalletConnect's own code. The issue is memory use when validating very large inputs; WalletConnect validates its own messages, not data from other users. Loaded only when someone opens \"Use a wallet\".",
+      "review_by": "2027-03-31"
+    },
+    {
+      "advisory": "GHSA-xp5g-jhg3-3rg2",
+      "package": "snarkjs",
+      "where": "circom_tester, via circomkit, via @zk-kit/artifacts (a dependency of @semaphore-protocol/proof)",
+      "reason": "This old snarkjs belongs to a circuit-building tool that Promissa never runs. Proofs are made and checked with @semaphore-protocol/proof's own snarkjs 0.7.5 and the on-chain verifier, which this advisory does not affect.",
+      "review_by": "2027-03-31"
+    }
+  ]
+}
