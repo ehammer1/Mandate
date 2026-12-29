@@ -138,7 +138,7 @@ test('reduced motion: no animations or smooth scrolling when the device asks for
 
 test('text can be enlarged: zoom is allowed and pages reflow at 320px wide without sideways scrolling', async () => {
   const page = await browser.newPage({ viewport: { width: 320, height: 640 } });
-  for (const f of ['index.html', 'nyc-demo.html', 'dashboard.html', 'one-pager.html']) {
+  for (const f of ['index.html', 'nyc-demo.html', 'pb-offices.html', 'dashboard.html', 'one-pager.html']) {
     await page.goto(base + f, { waitUntil: 'load' });
     await page.waitForTimeout(1000);
     const vp = await page.$eval('meta[name=viewport]', (m) => m.content);
